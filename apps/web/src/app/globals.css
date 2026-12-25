@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #eef2f5;
+  --bg-canvas: #ebf4fc;
   --bg-surface: #ffffff;
-  --bg-muted: #f4f7f9;
+  --bg-muted: #f0f7ff;
   --ink-primary: #0f172a;
   --ink-secondary: #475569;
-  --border-subtle: #cbd5e1;
+  --border-subtle: #bdd7f0;
   --border-control: #64748b;
-  --navy: #0a2540;
-  --navy-mid: #123659;
-  --navy-hover: #153e63;
+  --navy: #0b63ce;
+  --navy-mid: #094ea3;
+  --navy-hover: #084c99;
   --accent: #c2410c;
   --accent-hover: #9a3412;
   --ok-ink: #065f46;
@@ -63,24 +63,24 @@
 
 /* Corrugated intermodal container steel rib motif (identity texture). */
 .container-rib-bar {
-  background-color: #0a2540;
+  background-color: #0b63ce;
   background-image: repeating-linear-gradient(
     90deg,
-    #0a2540 0px,
-    #0a2540 22px,
-    #103050 22px,
-    #103050 27px
+    #0b63ce 0px,
+    #0b63ce 22px,
+    #1370de 22px,
+    #1370de 27px
   );
 }
 
 .container-hero-surface {
-  background-color: #0a2540;
+  background-color: #0b63ce;
   background-image:
-    linear-gradient(125deg, rgba(10, 37, 64, 0.94) 0%, rgba(18, 54, 89, 0.88) 100%),
+    linear-gradient(125deg, rgba(11, 99, 206, 0.96) 0%, rgba(9, 78, 163, 0.92) 100%),
     repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.045) 0px,
-      rgba(255, 255, 255, 0.045) 3px,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 3px,
       transparent 3px,
       transparent 28px
     );
@@ -94,14 +94,14 @@
 
 .surface-elevated {
   background-color: var(--bg-surface);
-  border: 1px solid #b8c4d1;
+  border: 1px solid #9cc3e8;
   border-radius: 10px;
-  box-shadow: 0 10px 28px -12px rgba(10, 37, 64, 0.16), 0 2px 6px -2px rgba(10, 37, 64, 0.08);
+  box-shadow: 0 10px 28px -12px rgba(11, 99, 206, 0.22), 0 2px 6px -2px rgba(11, 99, 206, 0.12);
 }
 
 .hero-elevated {
   border-radius: 12px;
-  box-shadow: 0 14px 32px -14px rgba(10, 37, 64, 0.35), 0 4px 10px -4px rgba(10, 37, 64, 0.18);
+  box-shadow: 0 14px 32px -14px rgba(11, 99, 206, 0.42), 0 4px 10px -4px rgba(11, 99, 206, 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {

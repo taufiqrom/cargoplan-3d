@@ -47,7 +47,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
             href="/"
             className="flex items-center gap-3 font-semibold tracking-tight text-base whitespace-nowrap min-h-[44px] pr-2"
           >
-            <span className="w-9 h-9 rounded-md bg-[#123659] border border-[#3a6186] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-md bg-[#094ea3] border border-[#60a5fa] flex items-center justify-center shrink-0">
               <svg
                 aria-hidden="true"
                 width="22"
@@ -56,14 +56,14 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                 fill="none"
               >
                 <rect x="2" y="5" width="20" height="14" rx="1.5" stroke="#FFFFFF" strokeWidth="2" />
-                <line x1="7" y1="5" x2="7" y2="19" stroke="#C2410C" strokeWidth="2.5" />
-                <line x1="12" y1="5" x2="12" y2="19" stroke="#CBD5E1" strokeWidth="1.5" />
-                <line x1="17" y1="5" x2="17" y2="19" stroke="#CBD5E1" strokeWidth="1.5" />
+                <line x1="7" y1="5" x2="7" y2="19" stroke="#FDE68A" strokeWidth="2.5" />
+                <line x1="12" y1="5" x2="12" y2="19" stroke="#E0F2FE" strokeWidth="1.5" />
+                <line x1="17" y1="5" x2="17" y2="19" stroke="#E0F2FE" strokeWidth="1.5" />
               </svg>
             </span>
             <span className="flex flex-col leading-none">
               <span className="text-[15px] font-bold tracking-tight text-white">CargoPlan 3D</span>
-              <span className="text-[10px] font-mono-num text-[#cbd5e1] mt-0.5 tracking-wide">
+              <span className="text-[10px] font-mono-num text-[#e0f2fe] mt-0.5 tracking-wide">
                 CONTAINER LOAD
               </span>
             </span>
@@ -80,8 +80,8 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                   aria-current={active ? "page" : undefined}
                   className={`px-3.5 min-h-[44px] rounded-t-md flex items-center text-sm font-medium border-b-2 transition-colors ${
                     active
-                      ? "bg-[#123659] border-[#c2410c] text-white"
-                      : "border-transparent text-[#cbd5e1] hover:text-white hover:bg-[#123659]/60"
+                      ? "bg-[#094ea3] border-[#fde68a] text-white"
+                      : "border-transparent text-[#e0f2fe] hover:text-white hover:bg-[#094ea3]/65"
                   }`}
                 >
                   {item.label}
@@ -94,9 +94,9 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
         <div className="hidden md:flex items-center gap-3 text-sm">
           {user ? (
             <>
-              <div className="text-right leading-tight pr-2 border-r border-[#2d5275]">
+              <div className="text-right leading-tight pr-2 border-r border-[#60a5fa]">
                 <div className="font-semibold text-white">{user.displayName}</div>
-                <div className="text-xs text-[#fdba74] font-medium">
+                <div className="text-xs text-[#fde68a] font-medium">
                   {user.role === "ADMIN" ? "Admin" : "Operator Gudang"}
                 </div>
               </div>
@@ -104,7 +104,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                 type="button"
                 onClick={handleLogout}
                 disabled={busy}
-                className="min-h-[44px] px-4 rounded-md border border-[#6483a1] bg-[#0e2d4a] text-white hover:bg-[#153e63] active:bg-[#081d33] disabled:opacity-60 text-sm font-medium transition-colors"
+                className="min-h-[44px] px-4 rounded-md border border-[#93c5fd] bg-[#094ea3] text-white hover:bg-[#084c99] active:bg-[#073b78] disabled:opacity-60 text-sm font-medium transition-colors"
               >
                 Keluar
               </button>
@@ -124,7 +124,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
-          className="md:hidden min-h-[44px] px-3.5 rounded-md border border-[#6483a1] bg-[#0e2d4a] text-white text-sm font-medium hover:bg-[#153e63] transition-colors"
+          className="md:hidden min-h-[44px] px-3.5 rounded-md border border-[#93c5fd] bg-[#094ea3] text-white text-sm font-medium hover:bg-[#084c99] transition-colors"
         >
           {menuOpen ? "Tutup" : "Menu"}
         </button>
@@ -134,7 +134,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
         <nav
           id="mobile-nav"
           aria-label="Navigasi seluler"
-          className="md:hidden bg-[#0a2540] border-t border-[#244a6e] px-4 py-3 space-y-1.5"
+          className="md:hidden bg-[#094ea3] border-t border-[#60a5fa]/50 px-4 py-3 space-y-1.5"
         >
           {NAV_ITEMS.map((item) => {
             const active =
@@ -148,19 +148,19 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                 className={`block px-3.5 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors ${
                   active
                     ? "bg-[#c2410c] text-white"
-                    : "text-[#e2e8f0] hover:bg-[#123659]"
+                    : "text-[#e0f2fe] hover:bg-[#084c99]"
                 }`}
               >
                 {item.label}
               </Link>
             );
           })}
-          <div className="pt-2.5 mt-2 border-t border-[#244a6e]">
+          <div className="pt-2.5 mt-2 border-t border-[#60a5fa]/50">
             {user ? (
               <div className="flex items-center justify-between gap-3 pt-1">
-                <div className="text-sm text-[#e2e8f0]">
+                <div className="text-sm text-[#e0f2fe]">
                   <div className="font-semibold text-white">{user.displayName}</div>
-                  <div className="text-xs text-[#fdba74]">
+                  <div className="text-xs text-[#fde68a]">
                     {user.role === "ADMIN" ? "Admin" : "Operator Gudang"}
                   </div>
                 </div>
@@ -168,7 +168,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                   type="button"
                   onClick={handleLogout}
                   disabled={busy}
-                  className="min-h-[44px] px-4 rounded-md border border-[#6483a1] text-white text-sm font-medium hover:bg-[#153e63]"
+                  className="min-h-[44px] px-4 rounded-md border border-[#93c5fd] text-white text-sm font-medium hover:bg-[#084c99]"
                 >
                   Keluar
                 </button>
