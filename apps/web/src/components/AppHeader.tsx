@@ -40,30 +40,36 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
   }
 
   return (
-    <header className="sticky top-0 z-40 container-rib-bar text-white border-b border-[#091c2c]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-6 min-w-0">
+    <header className="sticky top-0 z-40 container-rib-bar text-white border-b-2 border-[#c2410c]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-6 lg:gap-8 min-w-0">
           <Link
             href="/"
-            className="flex items-center gap-2.5 font-semibold tracking-tight text-base whitespace-nowrap min-h-[44px]"
+            className="flex items-center gap-3 font-semibold tracking-tight text-base whitespace-nowrap min-h-[44px] pr-2"
           >
-            <svg
-              aria-hidden="true"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              className="shrink-0"
-            >
-              <rect x="2" y="6" width="20" height="12" rx="1" stroke="#FFFFFF" strokeWidth="2" />
-              <line x1="7" y1="6" x2="7" y2="18" stroke="#C2410C" strokeWidth="2" />
-              <line x1="12" y1="6" x2="12" y2="18" stroke="#FFFFFF" strokeWidth="1.5" />
-              <line x1="17" y1="6" x2="17" y2="18" stroke="#FFFFFF" strokeWidth="1.5" />
-            </svg>
-            <span>CargoPlan 3D</span>
+            <span className="w-9 h-9 rounded-md bg-[#123659] border border-[#3a6186] flex items-center justify-center shrink-0">
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <rect x="2" y="5" width="20" height="14" rx="1.5" stroke="#FFFFFF" strokeWidth="2" />
+                <line x1="7" y1="5" x2="7" y2="19" stroke="#C2410C" strokeWidth="2.5" />
+                <line x1="12" y1="5" x2="12" y2="19" stroke="#CBD5E1" strokeWidth="1.5" />
+                <line x1="17" y1="5" x2="17" y2="19" stroke="#CBD5E1" strokeWidth="1.5" />
+              </svg>
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="text-[15px] font-bold tracking-tight text-white">CargoPlan 3D</span>
+              <span className="text-[10px] font-mono-num text-[#cbd5e1] mt-0.5 tracking-wide">
+                CONTAINER LOAD
+              </span>
+            </span>
           </Link>
 
-          <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-1">
+          <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-1.5">
             {NAV_ITEMS.map((item) => {
               const active =
                 item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -72,10 +78,10 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`px-3 min-h-[44px] flex items-center text-sm font-medium border-b-2 transition-colors ${
+                  className={`px-3.5 min-h-[44px] rounded-t-md flex items-center text-sm font-medium border-b-2 transition-colors ${
                     active
-                      ? "border-[#c2410c] text-white"
-                      : "border-transparent text-[#d5dee6] hover:text-white hover:border-[#8ba2b5]"
+                      ? "bg-[#123659] border-[#c2410c] text-white"
+                      : "border-transparent text-[#cbd5e1] hover:text-white hover:bg-[#123659]/60"
                   }`}
                 >
                   {item.label}
@@ -88,9 +94,9 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
         <div className="hidden md:flex items-center gap-3 text-sm">
           {user ? (
             <>
-              <div className="text-right leading-tight">
-                <div className="font-medium text-white">{user.displayName}</div>
-                <div className="text-xs text-[#d5dee6]">
+              <div className="text-right leading-tight pr-2 border-r border-[#2d5275]">
+                <div className="font-semibold text-white">{user.displayName}</div>
+                <div className="text-xs text-[#fdba74] font-medium">
                   {user.role === "ADMIN" ? "Admin" : "Operator Gudang"}
                 </div>
               </div>
@@ -98,7 +104,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                 type="button"
                 onClick={handleLogout}
                 disabled={busy}
-                className="min-h-[44px] px-3.5 rounded border border-[#8ba2b5] text-white hover:bg-[#173f61] active:bg-[#0b2236] disabled:opacity-60 text-sm font-medium"
+                className="min-h-[44px] px-4 rounded-md border border-[#6483a1] bg-[#0e2d4a] text-white hover:bg-[#153e63] active:bg-[#081d33] disabled:opacity-60 text-sm font-medium transition-colors"
               >
                 Keluar
               </button>
@@ -106,7 +112,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
           ) : (
             <Link
               href="/login"
-              className="min-h-[44px] px-4 rounded bg-[#c2410c] hover:bg-[#9a3412] text-white flex items-center font-medium"
+              className="min-h-[44px] px-5 rounded-md bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] text-white flex items-center font-semibold transition-colors"
             >
               Masuk
             </Link>
@@ -118,7 +124,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
-          className="md:hidden min-h-[44px] px-3 rounded border border-[#8ba2b5] text-white text-sm font-medium hover:bg-[#173f61]"
+          className="md:hidden min-h-[44px] px-3.5 rounded-md border border-[#6483a1] bg-[#0e2d4a] text-white text-sm font-medium hover:bg-[#153e63] transition-colors"
         >
           {menuOpen ? "Tutup" : "Menu"}
         </button>
@@ -128,7 +134,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
         <nav
           id="mobile-nav"
           aria-label="Navigasi seluler"
-          className="md:hidden bg-[#0f2d46] border-t border-[#264b6b] px-4 py-3 space-y-1"
+          className="md:hidden bg-[#0a2540] border-t border-[#244a6e] px-4 py-3 space-y-1.5"
         >
           {NAV_ITEMS.map((item) => {
             const active =
@@ -139,22 +145,22 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
                 aria-current={active ? "page" : undefined}
-                className={`block px-3 py-2.5 min-h-[44px] rounded text-sm font-medium ${
+                className={`block px-3.5 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors ${
                   active
                     ? "bg-[#c2410c] text-white"
-                    : "text-[#e2e8f0] hover:bg-[#173f61]"
+                    : "text-[#e2e8f0] hover:bg-[#123659]"
                 }`}
               >
                 {item.label}
               </Link>
             );
           })}
-          <div className="pt-2 border-t border-[#264b6b]">
+          <div className="pt-2.5 mt-2 border-t border-[#244a6e]">
             {user ? (
-              <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex items-center justify-between gap-3 pt-1">
                 <div className="text-sm text-[#e2e8f0]">
-                  <div className="font-medium text-white">{user.displayName}</div>
-                  <div className="text-xs">
+                  <div className="font-semibold text-white">{user.displayName}</div>
+                  <div className="text-xs text-[#fdba74]">
                     {user.role === "ADMIN" ? "Admin" : "Operator Gudang"}
                   </div>
                 </div>
@@ -162,7 +168,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                   type="button"
                   onClick={handleLogout}
                   disabled={busy}
-                  className="min-h-[44px] px-4 rounded border border-[#8ba2b5] text-white text-sm font-medium"
+                  className="min-h-[44px] px-4 rounded-md border border-[#6483a1] text-white text-sm font-medium hover:bg-[#153e63]"
                 >
                   Keluar
                 </button>
@@ -171,7 +177,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="block text-center min-h-[44px] leading-[44px] rounded bg-[#c2410c] text-white text-sm font-medium"
+                className="block text-center min-h-[44px] leading-[44px] rounded-md bg-[#c2410c] hover:bg-[#9a3412] text-white text-sm font-semibold"
               >
                 Masuk
               </Link>

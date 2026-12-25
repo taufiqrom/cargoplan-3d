@@ -35,18 +35,24 @@ export default async function RootLayout({
       <body className="min-h-screen antialiased flex flex-col">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-[#0f2d46] focus:text-white focus:px-4 focus:py-2 focus:rounded"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-[#0a2540] focus:text-white focus:px-4 focus:py-2 focus:rounded-md"
         >
           Lewati ke konten utama
         </a>
         <AppHeader initialUser={user} />
-        <main id="main-content" className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6">
+        <main id="main-content" className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           {children}
         </main>
-        <footer className="border-t border-[#cfd5dc] bg-white text-[#4b5560] text-xs py-3 px-4 sm:px-6">
+        <footer className="border-t border-[#cbd5e1] bg-white text-[#475569] text-xs py-4 px-4 sm:px-6 lg:px-8">
           <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
-            <span>CargoPlan 3D, konsol perencanaan muatan kontainer.</span>
-            <span className="font-mono-num">Solver: Rust BRKGA + EMS (mm integer)</span>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-[#0a2540]">CargoPlan 3D</span>
+              <span className="text-[#94a3b8]">|</span>
+              <span>Konsol perencanaan dan panduan penataan muatan kontainer</span>
+            </div>
+            <span className="font-mono-num text-[#334155]">
+              Solver: Rust BRKGA + EMS (mm integer)
+            </span>
           </div>
         </footer>
       </body>

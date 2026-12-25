@@ -204,21 +204,21 @@ export default function DatabasePage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#cfd5dc] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#cbd5e1] rounded-[10px] p-5">
         <div>
-          <h1 className="text-2xl font-semibold text-[#14191d] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#0a2540] tracking-tight">
             Master Database Barang
           </h1>
-          <p className="text-sm text-[#4b5560] mt-1">
+          <p className="text-sm text-[#475569] mt-1">
             Kelola dimensi fisik, berat, warna 3D, serta aturan tumpuk dan rotasi setiap SKU.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <a
             href="/api/items/template"
             download="Template_Master_Barang.xlsx"
-            className="min-h-[44px] px-4 rounded border border-[#6b7785] bg-white hover:bg-[#f4f5f2] text-[#14191d] text-sm font-medium flex items-center"
+            className="min-h-[44px] px-4 rounded-md border border-[#64748b] bg-white hover:bg-[#f4f7f9] text-[#0f172a] text-sm font-medium flex items-center transition-colors"
           >
             Download Template Excel
           </a>
@@ -227,7 +227,7 @@ export default function DatabasePage() {
             <>
               <label
                 htmlFor="import-master-excel"
-                className={`min-h-[44px] px-4 rounded border border-[#0f2d46] bg-white hover:bg-[#f4f5f2] text-[#0f2d46] text-sm font-medium flex items-center ${
+                className={`min-h-[44px] px-4 rounded-md border border-[#0a2540] bg-white hover:bg-[#0a2540] hover:text-white text-[#0a2540] text-sm font-medium flex items-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
                   uploading ? "opacity-60 pointer-events-none" : ""
                 }`}
               >
@@ -244,7 +244,7 @@ export default function DatabasePage() {
               <button
                 type="button"
                 onClick={openCreate}
-                className="min-h-[44px] px-4 rounded bg-[#c2410c] hover:bg-[#9a3412] text-white text-sm font-medium"
+                className="min-h-[44px] px-5 rounded-md bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] text-white text-sm font-semibold transition-colors"
               >
                 Tambah Barang
               </button>
@@ -254,25 +254,25 @@ export default function DatabasePage() {
       </div>
 
       {!isAdmin && (
-        <div className="p-3 rounded border border-[#6b7785] bg-white text-sm text-[#4b5560]">
+        <div className="p-3.5 rounded-lg border border-[#64748b] bg-[#f8fafc] text-sm text-[#334155]">
           Mode baca saja. Masuk sebagai Admin untuk menambah, mengubah, atau mengimpor data
           master barang.
         </div>
       )}
 
       {error && (
-        <div role="alert" className="p-3 rounded border border-[#991b1b] bg-[#fef2f2] text-[#991b1b] text-sm">
+        <div role="alert" className="p-3.5 rounded-lg border border-[#991b1b] bg-[#fef2f2] text-[#991b1b] text-sm font-medium">
           {error}
         </div>
       )}
       {feedback && (
-        <div role="status" className="p-3 rounded border border-[#166534] bg-[#ecfdf5] text-[#166534] text-sm">
+        <div role="status" className="p-3.5 rounded-lg border border-[#065f46] bg-[#ecfdf5] text-[#065f46] text-sm font-medium">
           {feedback}
         </div>
       )}
 
-      <div className="bg-white border border-[#cfd5dc] rounded-md">
-        <div className="p-4 border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-3">
+      <div className="surface-panel overflow-hidden">
+        <div className="p-4 border-b border-[#cbd5e1] bg-[#f8fafc] flex flex-wrap items-center justify-between gap-3">
           <div className="w-full sm:w-80">
             <label htmlFor="search-sku" className="sr-only">
               Cari SKU atau nama barang
@@ -283,18 +283,18 @@ export default function DatabasePage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari SKU atau nama barang"
-              className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm text-[#14191d] bg-white"
+              className="w-full min-h-[44px] px-3.5 rounded-md border border-[#64748b] text-sm text-[#0f172a] bg-white focus:border-[#0a2540]"
             />
           </div>
-          <div className="text-xs text-[#4b5560] font-mono-num">
+          <div className="text-xs font-medium text-[#334155] font-mono-num px-3 py-1.5 rounded-md bg-white border border-[#cbd5e1]">
             {loading ? "Memuat..." : `${items.length} SKU ditampilkan`}
           </div>
         </div>
 
         {loading ? (
-          <div className="p-6 text-sm text-[#4b5560]">Memuat katalog master barang...</div>
+          <div className="p-8 text-sm text-[#475569]">Memuat katalog master barang...</div>
         ) : items.length === 0 ? (
-          <div className="p-6 text-sm text-[#4b5560]">
+          <div className="p-8 text-sm text-[#475569]">
             {search.trim()
               ? `Tidak ada barang yang cocok dengan pencarian "${search.trim()}".`
               : "Belum ada data master barang. Tambahkan manual atau upload Template_Master_Barang.xlsx."}
@@ -303,67 +303,82 @@ export default function DatabasePage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left border-collapse">
               <thead>
-                <tr className="bg-[#f4f5f2] text-[#4b5560] text-xs border-b border-[#cfd5dc]">
-                  <th className="py-2.5 px-4 font-semibold">SKU</th>
-                  <th className="py-2.5 px-4 font-semibold">Nama Barang</th>
-                  <th className="py-2.5 px-4 font-semibold">Dimensi P x L x T (cm)</th>
-                  <th className="py-2.5 px-4 font-semibold text-right">Volume (m3)</th>
-                  <th className="py-2.5 px-4 font-semibold text-right">Berat (kg)</th>
-                  <th className="py-2.5 px-4 font-semibold">Aturan Fisik</th>
-                  {isAdmin && <th className="py-2.5 px-4 font-semibold">Aksi</th>}
+                <tr className="bg-[#f4f7f9] text-[#475569] text-xs border-b border-[#cbd5e1]">
+                  <th className="py-3 px-4 font-semibold">SKU</th>
+                  <th className="py-3 px-4 font-semibold">Nama Barang</th>
+                  <th className="py-3 px-4 font-semibold">Dimensi P x L x T (cm)</th>
+                  <th className="py-3 px-4 font-semibold text-right">Volume (m3)</th>
+                  <th className="py-3 px-4 font-semibold text-right">Berat (kg)</th>
+                  <th className="py-3 px-4 font-semibold">Aturan Fisik</th>
+                  {isAdmin && <th className="py-3 px-4 font-semibold text-right">Aksi</th>}
                 </tr>
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={item.id} className="border-b border-[#e5e9ee] last:border-b-0">
-                    <td className="py-3 px-4 font-mono-num font-medium text-[#14191d] whitespace-nowrap">
-                      <span className="inline-flex items-center gap-2">
+                  <tr
+                    key={item.id}
+                    className="border-b border-[#e2e8f0] last:border-b-0 hover:bg-[#f4f7f9] transition-colors"
+                  >
+                    <td className="py-3.5 px-4 font-mono-num font-semibold text-[#0a2540] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-2.5">
                         <span
                           aria-hidden="true"
                           style={{ backgroundColor: item.warna_hex }}
-                          className="w-3 h-3 rounded-sm border border-[#14191d] shrink-0"
+                          className="w-3.5 h-3.5 rounded-[3px] border border-[#0f172a]/50 shrink-0"
                         />
                         {item.sku}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-[#14191d]">{item.nama_barang}</td>
-                    <td className="py-3 px-4 font-mono-num text-[#14191d] whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-[#0f172a] font-medium">{item.nama_barang}</td>
+                    <td className="py-3.5 px-4 font-mono-num text-[#334155] whitespace-nowrap">
                       {item.panjang_cm} x {item.lebar_cm} x {item.tinggi_cm}
                     </td>
-                    <td className="py-3 px-4 font-mono-num text-right text-[#4b5560]">
+                    <td className="py-3.5 px-4 font-mono-num text-right text-[#475569]">
                       {Number(item.volume_m3).toFixed(4)}
                     </td>
-                    <td className="py-3 px-4 font-mono-num text-right text-[#14191d]">
+                    <td className="py-3.5 px-4 font-mono-num text-right font-medium text-[#0f172a]">
                       {Number(item.berat_kg).toFixed(2)}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#4b5560]">
+                    <td className="py-3.5 px-4 text-xs">
                       <div className="flex flex-wrap gap-1.5">
-                        <span>{item.boleh_ditumpuk ? "Boleh tumpuk" : "Jangan tumpuk"}</span>
-                        <span>| {item.boleh_rotasi ? "Rotasi 3D" : "Tetap"}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded border font-medium ${
+                            item.boleh_ditumpuk
+                              ? "bg-[#ecfdf5] text-[#065f46] border-[#a7f3d0]"
+                              : "bg-[#fff7ed] text-[#9a3412] border-[#fed7aa]"
+                          }`}
+                        >
+                          {item.boleh_ditumpuk ? "Boleh tumpuk" : "Jangan tumpuk"}
+                        </span>
+                        <span className="px-2 py-0.5 rounded border border-[#cbd5e1] bg-white text-[#334155] font-medium">
+                          {item.boleh_rotasi ? "Rotasi 3D" : "Tetap"}
+                        </span>
                         {item.is_fragile && (
-                          <span className="text-[#991b1b] font-semibold">| Rapuh</span>
+                          <span className="px-2 py-0.5 rounded border border-[#991b1b] bg-[#fef2f2] text-[#991b1b] font-semibold">
+                            Rapuh
+                          </span>
                         )}
                         {item.maks_beban_tumpuk_kg > 0 && (
-                          <span className="font-mono-num">
-                            | Maks {item.maks_beban_tumpuk_kg} kg
+                          <span className="px-2 py-0.5 rounded border border-[#cbd5e1] bg-[#f4f7f9] text-[#334155] font-mono-num">
+                            Maks {item.maks_beban_tumpuk_kg} kg
                           </span>
                         )}
                       </div>
                     </td>
                     {isAdmin && (
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => openEdit(item)}
-                            className="min-h-[36px] px-2.5 rounded border border-[#6b7785] text-[#14191d] hover:bg-[#f4f5f2] text-xs font-medium"
+                            className="min-h-[40px] px-3 rounded-md border border-[#64748b] bg-white text-[#0f172a] hover:bg-[#eef2f5] text-xs font-medium transition-colors"
                           >
                             Ubah
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleDelete(item)}
-                            className="min-h-[36px] px-2.5 rounded border border-[#991b1b] text-[#991b1b] hover:bg-[#fef2f2] text-xs font-medium"
+                            className="min-h-[40px] px-3 rounded-md border border-[#991b1b] bg-white text-[#991b1b] hover:bg-[#fef2f2] text-xs font-medium transition-colors"
                           >
                             Hapus
                           </button>
@@ -383,17 +398,17 @@ export default function DatabasePage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="item-modal-title"
-          className="fixed inset-0 z-50 bg-[#14191d]/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0a2540]/65 flex items-center justify-center p-4"
         >
-          <div className="bg-white border border-[#6b7785] rounded-md w-full max-w-lg max-h-[90vh] overflow-y-auto p-5">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#cfd5dc]">
-              <h2 id="item-modal-title" className="text-lg font-semibold text-[#14191d]">
+          <div className="surface-elevated w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#cbd5e1]">
+              <h2 id="item-modal-title" className="text-lg font-bold text-[#0a2540]">
                 {editingId ? "Ubah Barang" : "Tambah Barang Baru"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="min-h-[36px] px-3 rounded border border-[#6b7785] text-sm text-[#14191d]"
+                className="min-h-[40px] px-3.5 rounded-md border border-[#64748b] text-sm font-medium text-[#0f172a] hover:bg-[#f4f7f9] transition-colors"
               >
                 Tutup
               </button>

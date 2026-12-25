@@ -138,19 +138,19 @@ function ReportContent() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#cfd5dc] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#cbd5e1] rounded-[10px] p-5">
         <div>
-          <h1 className="text-2xl font-semibold text-[#14191d] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#0a2540] tracking-tight">
             Laporan & Panduan Penataan Lapangan
           </h1>
-          <p className="text-sm text-[#4b5560] mt-1">
+          <p className="text-sm text-[#475569] mt-1">
             Ringkasan utilisasi, rekap barang masuk atau gagal muat, panduan urutan muat,
             checklist lapangan, dan ekspor Excel/PDF.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="report-plan-select" className="text-xs font-medium text-[#4b5560]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label htmlFor="report-plan-select" className="text-xs font-medium text-[#475569]">
             Pilih Rencana
           </label>
           <select
@@ -159,7 +159,7 @@ function ReportContent() {
             onChange={(e) => {
               if (e.target.value) void loadPlan(e.target.value);
             }}
-            className="min-h-[44px] px-3 rounded border border-[#6b7785] bg-white text-sm"
+            className="min-h-[44px] px-3 rounded-md border border-[#64748b] bg-white text-sm text-[#0f172a]"
           >
             {plans.length === 0 && <option value="">Belum ada rencana</option>}
             {plans.map((p) => (
@@ -185,7 +185,7 @@ function ReportContent() {
                     setExporting(null);
                   }
                 }}
-                className="min-h-[44px] px-4 rounded border border-[#0f2d46] bg-white hover:bg-[#f4f5f2] disabled:opacity-60 text-[#0f2d46] text-sm font-medium"
+                className="min-h-[44px] px-4 rounded-md border border-[#0a2540] bg-white hover:bg-[#0a2540] hover:text-white disabled:opacity-60 text-[#0a2540] text-sm font-medium transition-colors"
               >
                 {exporting === "excel" ? "Menyiapkan Excel..." : "Export Excel"}
               </button>
@@ -203,7 +203,7 @@ function ReportContent() {
                     setExporting(null);
                   }
                 }}
-                className="min-h-[44px] px-4 rounded bg-[#0f2d46] hover:bg-[#173f61] disabled:opacity-60 text-white text-sm font-medium"
+                className="min-h-[44px] px-4 rounded-md bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
               >
                 {exporting === "pdf" ? "Merender PDF..." : "Export PDF Landscape"}
               </button>
@@ -238,51 +238,88 @@ function ReportContent() {
         <>
           <section
             aria-label="Ringkasan utilisasi"
-            className="grid grid-cols-2 lg:grid-cols-5 gap-3"
+            className="grid grid-cols-1 md:grid-cols-12 gap-4"
           >
-            <div className="bg-white border border-[#cfd5dc] rounded-md p-4">
-              <div className="text-xs text-[#4b5560]">Utilisasi Volume</div>
-              <div className="text-2xl font-semibold font-mono-num text-[#14191d] mt-1">
-                {Number(plan.utilisasi_volume_pct).toFixed(2)}%
+            <div className="md:col-span-4 container-hero-surface text-white rounded-[10px] p-5 space-y-4">
+              <div>
+                <div className="text-xs text-[#cbd5e1] font-medium">Utilisasi Volume</div>
+                <div className="flex items-baseline justify-between gap-2 mt-1">
+                  <span className="text-3xl font-bold font-mono-num text-white">
+                    {Number(plan.utilisasi_volume_pct).toFixed(2)}%
+                  </span>
+                  <span className="text-xs text-[#fdba74] font-mono-num">
+                    {Number(plan.total_volume_termuat_m3).toFixed(3)} m3
+                  </span>
+                </div>
+                <div className="h-2.5 rounded-full bg-[#081b2e] overflow-hidden mt-2">
+                  <div
+                    style={{ width: `${Math.min(100, Math.max(0, Number(plan.utilisasi_volume_pct) || 0))}%` }}
+                    className="h-full rounded-full bg-[#c2410c]"
+                  />
+                </div>
               </div>
-              <div className="text-xs text-[#4b5560] font-mono-num mt-0.5">
-                {Number(plan.total_volume_termuat_m3).toFixed(3)} m3
+              <div>
+                <div className="text-xs text-[#cbd5e1] font-medium">Utilisasi Berat</div>
+                <div className="flex items-baseline justify-between gap-2 mt-1">
+                  <span className="text-2xl font-bold font-mono-num text-white">
+                    {Number(plan.utilisasi_berat_pct).toFixed(2)}%
+                  </span>
+                  <span className="text-xs text-[#e2e8f0] font-mono-num">
+                    {Number(plan.total_berat_termuat_kg).toFixed(1)} kg
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-[#081b2e] overflow-hidden mt-2">
+                  <div
+                    style={{ width: `${Math.min(100, Math.max(0, Number(plan.utilisasi_berat_pct) || 0))}%` }}
+                    className="h-full rounded-full bg-[#e2e8f0]"
+                  />
+                </div>
               </div>
             </div>
-            <div className="bg-white border border-[#cfd5dc] rounded-md p-4">
-              <div className="text-xs text-[#4b5560]">Utilisasi Berat</div>
-              <div className="text-2xl font-semibold font-mono-num text-[#14191d] mt-1">
-                {Number(plan.utilisasi_berat_pct).toFixed(2)}%
+
+            <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="surface-panel p-5 flex flex-col justify-between">
+                <div className="text-xs font-medium text-[#475569]">Unit Termuat</div>
+                <div className="text-3xl font-bold font-mono-num text-[#065f46] mt-2">
+                  {plan.total_unit_termuat}
+                </div>
+                <div className="text-xs text-[#475569] mt-2">Masuk ke kontainer</div>
               </div>
-              <div className="text-xs text-[#4b5560] font-mono-num mt-0.5">
-                {Number(plan.total_berat_termuat_kg).toFixed(1)} kg
+              <div className="surface-panel p-5 flex flex-col justify-between">
+                <div className="text-xs font-medium text-[#475569]">Unit Tidak Muat</div>
+                <div className="text-3xl font-bold font-mono-num text-[#991b1b] mt-2">
+                  {plan.total_unit_tidak_muat}
+                </div>
+                <div className="text-xs text-[#475569] mt-2">
+                  {plan.total_unit_tidak_muat > 0 ? "Perlu rencana lanjutan" : "Seluruh unit masuk"}
+                </div>
               </div>
-            </div>
-            <div className="bg-white border border-[#cfd5dc] rounded-md p-4">
-              <div className="text-xs text-[#4b5560]">Unit Termuat</div>
-              <div className="text-2xl font-semibold font-mono-num text-[#166534] mt-1">
-                {plan.total_unit_termuat}
+              <div className="surface-panel p-5 flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#475569]">Checklist Lapangan</span>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#f4f7f9] border border-[#cbd5e1] text-[#0a2540]">
+                    {plan.status}
+                  </span>
+                </div>
+                <div className="text-3xl font-bold font-mono-num text-[#0a2540] mt-2">
+                  {checkedCount} / {placements.length}
+                </div>
+                <div className="h-2 rounded-full bg-[#e2e8f0] overflow-hidden mt-2">
+                  <div
+                    style={{
+                      width: `${placements.length > 0 ? Math.round((checkedCount / placements.length) * 100) : 0}%`,
+                    }}
+                    className="h-full rounded-full bg-[#065f46]"
+                  />
+                </div>
               </div>
-            </div>
-            <div className="bg-white border border-[#cfd5dc] rounded-md p-4">
-              <div className="text-xs text-[#4b5560]">Unit Tidak Muat</div>
-              <div className="text-2xl font-semibold font-mono-num text-[#991b1b] mt-1">
-                {plan.total_unit_tidak_muat}
-              </div>
-            </div>
-            <div className="bg-white border border-[#cfd5dc] rounded-md p-4 col-span-2 lg:col-span-1">
-              <div className="text-xs text-[#4b5560]">Checklist Lapangan</div>
-              <div className="text-2xl font-semibold font-mono-num text-[#0f2d46] mt-1">
-                {checkedCount} / {placements.length}
-              </div>
-              <div className="text-xs text-[#4b5560] mt-0.5">Status: {plan.status}</div>
             </div>
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <section className="bg-white border border-[#cfd5dc] rounded-md">
-              <div className="px-4 py-3 border-b border-[#cfd5dc]">
-                <h2 className="text-base font-semibold text-[#14191d]">
+            <section className="surface-panel overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-[#cbd5e1] bg-[#f8fafc]">
+                <h2 className="text-base font-semibold text-[#0f172a]">
                   Rekap Barang Masuk (Per SKU)
                 </h2>
               </div>
@@ -304,10 +341,10 @@ function ReportContent() {
                         <tr key={d.id} className="border-b border-[#e5e9ee] last:border-b-0">
                           <td className="py-2.5 px-4 font-mono-num font-medium">{d.sku}</td>
                           <td className="py-2.5 px-4">{d.nama_barang}</td>
-                          <td className="py-2.5 px-4 font-mono-num text-right">
+                          <td className="py-2.5 px-4 font-mono-num text-right whitespace-nowrap">
                             {d.qty_termuat} / {d.qty_rencana}
                           </td>
-                          <td className="py-2.5 px-4 font-mono-num text-right">
+                          <td className="py-2.5 px-4 font-mono-num text-right whitespace-nowrap">
                             {(d.berat_kg * d.qty_termuat).toFixed(1)} kg
                           </td>
                         </tr>
@@ -318,9 +355,9 @@ function ReportContent() {
               )}
             </section>
 
-            <section className="bg-white border border-[#cfd5dc] rounded-md">
-              <div className="px-4 py-3 border-b border-[#cfd5dc]">
-                <h2 className="text-base font-semibold text-[#14191d]">
+            <section className="surface-panel overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-[#cbd5e1] bg-[#f8fafc]">
+                <h2 className="text-base font-semibold text-[#0f172a]">
                   Barang Tidak Muat & Alasan
                 </h2>
               </div>
@@ -362,28 +399,28 @@ function ReportContent() {
             </section>
           </div>
 
-          <section className="bg-white border border-[#cfd5dc] rounded-md">
-            <div className="px-4 py-3 border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-3">
+          <section className="surface-panel overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#cbd5e1] bg-[#f8fafc] flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-[#14191d]">
+                <h2 className="text-base font-semibold text-[#0f172a]">
                   Panduan Penataan (Urutan Muat Lapangan)
                 </h2>
                 {!canCheck && (
-                  <p className="text-xs text-[#4b5560] mt-0.5">
+                  <p className="text-xs text-[#475569] mt-0.5">
                     Masuk sebagai Admin atau Operator Gudang untuk mencentang checklist.
                   </p>
                 )}
               </div>
 
-              <div className="flex rounded border border-[#6b7785] overflow-hidden">
+              <div className="flex rounded-md border border-[#64748b] overflow-hidden">
                 <button
                   type="button"
                   aria-pressed={viewMode === "step"}
                   onClick={() => setViewMode("step")}
-                  className={`min-h-[36px] px-3 text-xs font-medium ${
+                  className={`min-h-[40px] px-3.5 text-xs font-medium transition-colors ${
                     viewMode === "step"
-                      ? "bg-[#0f2d46] text-white"
-                      : "bg-white text-[#14191d] hover:bg-[#f4f5f2]"
+                      ? "bg-[#0a2540] text-white"
+                      : "bg-white text-[#0f172a] hover:bg-[#f4f7f9]"
                   }`}
                 >
                   Per Langkah
@@ -392,10 +429,10 @@ function ReportContent() {
                   type="button"
                   aria-pressed={viewMode === "group"}
                   onClick={() => setViewMode("group")}
-                  className={`min-h-[36px] px-3 text-xs font-medium border-l border-[#6b7785] ${
+                  className={`min-h-[40px] px-3.5 text-xs font-medium border-l border-[#64748b] transition-colors ${
                     viewMode === "group"
-                      ? "bg-[#0f2d46] text-white"
-                      : "bg-white text-[#14191d] hover:bg-[#f4f5f2]"
+                      ? "bg-[#0a2540] text-white"
+                      : "bg-white text-[#0f172a] hover:bg-[#f4f7f9]"
                   }`}
                 >
                   Per Grup Zona
