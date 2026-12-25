@@ -1,20 +1,20 @@
 # Manual Start Aplikasi: CargoPlan 3D
 
-Panduan ini berisi langkah menyalakan, memeriksa, menghentikan, dan mengatasi kendala umum aplikasi **CargoPlan 3D** di Windows (PowerShell).
+Panduan ini berisi langkah menyalakan, memeriksa, menghentikan, dan mengatasi kendala umum aplikasi **CargoPlan 3D** di **Windows (PowerShell)** dan **Linux (Bash)**.
 
 ## 1. Ringkasan Komponen & Port
 
 | Komponen | Lokasi | Port | Fungsi |
 | :--- | :--- | :--- | :--- |
-| PostgreSQL 19 | Service Windows `postgresql-x64-19` | `5432` | Menyimpan master barang, kontainer, rencana, urutan 3D, checklist, dan user RBAC |
-| Solver Rust | `services/solver-rust/target/release/cargoplan-solver-rust.exe` | `8081` | Mesin optimasi 3D bin packing (BRKGA + EMS, satuan mm integer) |
+| PostgreSQL 19 | Service Windows `postgresql-x64-19` / systemd `postgresql` | `5432` | Menyimpan master barang, kontainer, rencana, urutan 3D, checklist, dan user RBAC |
+| Solver Rust | `services/solver-rust/target/release/cargoplan-solver-rust` (`.exe` di Windows) | `8081` | Mesin optimasi 3D bin packing (BRKGA + EMS, satuan mm integer) |
 | Web App (Next.js) | `apps/web` | `3000` | UI (`/database`, `/planning`, `/report`), API, visualisasi Three.js, ekspor Excel/PDF |
 
 ## 2. Start Harian (Setelah Setup Awal Selesai)
 
 ### Langkah 1: Pastikan PostgreSQL 19 berjalan
 
-Jalankan di PowerShell:
+**Windows (PowerShell):**
 
 ```powershell
 Get-Service postgresql-x64-19
@@ -26,11 +26,32 @@ Jika status bukan `Running`, nyalakan service (PowerShell **Run as administrator
 Start-Service postgresql-x64-19
 ```
 
+**Linux (Bash):**
+
+```bash
+sudo systemctl status postgresql
+```
+
+Jika status bukan `active (running)`, nyalakan service:
+
+```bash
+sudo systemctl start postgresql
+```
+
 ### Langkah 2: Jalankan Solver Rust (Terminal 1)
+
+**Windows (PowerShell):**
 
 ```powershell
 cd D:\Project\cargoplan-3d\services\solver-rust
 .\target\release\cargoplan-solver-rust.exe
+```
+
+**Linux (Bash):**
+
+```bash
+cd /path/to/cargoplan-3d/services/solver-rust
+./target/release/cargoplan-solver-rust
 ```
 
 Biarkan jendela terminal ini tetap terbuka selama aplikasi dipakai.
@@ -39,15 +60,15 @@ Biarkan jendela terminal ini tetap terbuka selama aplikasi dipakai.
 
 Mode pengembangan (`dev`):
 
-```powershell
-cd D:\Project\cargoplan-3d\apps\web
+```bash
+cd apps/web
 npm run dev
 ```
 
 Atau mode produksi (`build` sekali, lalu `start`):
 
-```powershell
-cd D:\Project\cargoplan-3d\apps\web
+```bash
+cd apps/web
 npm run build
 npm run start
 ```
@@ -61,11 +82,18 @@ Buka browser ke: `http://localhost:3000`
 
 ## 3. Verifikasi Cepat
 
-Jalankan di PowerShell (Terminal baru):
+**Windows (PowerShell):**
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8081/health
 Invoke-RestMethod http://127.0.0.1:3000/api/health
+```
+
+**Linux (Bash):**
+
+```bash
+curl -sS http://127.0.0.1:8081/health && echo
+curl -sS http://127.0.0.1:3000/api/health && echo
 ```
 
 Hasil yang diharapkan:
@@ -76,51 +104,88 @@ Hasil yang diharapkan:
 
 - Pada Terminal 1 (Solver Rust): tekan `Ctrl + C`.
 - Pada Terminal 2 (Web App): tekan `Ctrl + C`.
-- PostgreSQL (`postgresql-x64-19`) dapat dibiarkan tetap `Running` karena berstatus `Automatic`.
+- PostgreSQL dapat dibiarkan tetap berjalan.
 
-Jika proses `cargoplan-solver-rust.exe` berjalan di background (tanpa jendela terminal):
+Jika proses solver berjalan di background (tanpa jendela terminal):
+
+**Windows (PowerShell):**
 
 ```powershell
 Get-Process cargoplan-solver-rust -ErrorAction SilentlyContinue | Stop-Process -Force
 ```
 
+**Linux (Bash):**
+
+```bash
+pkill -f cargoplan-solver-rust || true
+```
+
 ## 5. Setup Awal (Hanya Sekali / Pindah Komputer)
 
-1. Pastikan terpasang: **PostgreSQL 19**, **Node.js 26 LTS**, **Rust (`stable-x86_64-pc-windows-gnu`) + WinLibs MinGW-w64** (atau Docker Desktop).
-2. Pastikan berada di prompt **PowerShell** (`PS ...>`), bukan di dalam `psql` (`postgres-#`). Jika masih di `psql`, ketik `\q` lalu Enter.
-3. Buat database dan jalankan skema:
+1. Pastikan terpasang:
+   - **Windows**: **PostgreSQL 19**, **Node.js 26 LTS**, **Rust (`stable-x86_64-pc-windows-gnu`) + WinLibs MinGW-w64** (atau Docker Desktop).
+   - **Linux** (contoh Debian/Ubuntu): **PostgreSQL 19**, **Node.js 26 LTS**, **Rust (`rustup`)**, serta paket build C (`build-essential`, `pkg-config`).
+2. Clone repository jika di komputer baru:
+
+```bash
+git clone https://github.com/taufiqrom/cargoplan-3d.git
+cd cargoplan-3d
+```
+
+3. Pastikan berada di prompt shell biasa (`PS ...>` atau `$`), bukan di dalam `psql` (`postgres-#`). Jika masih di `psql`, ketik `\q` lalu Enter.
+4. Buat database dan jalankan skema:
+
+**Windows (PowerShell):**
 
 ```powershell
 psql -U postgres -c "CREATE DATABASE cargoplan_3d;"
-psql -U postgres -d cargoplan_3d -f D:\Project\cargoplan-3d\db\init\001_schema_postgresql.sql
-psql -U postgres -d cargoplan_3d -f D:\Project\cargoplan-3d\db\init\002_auth_rbac.sql
+psql -U postgres -d cargoplan_3d -f db\init\001_schema_postgresql.sql
+psql -U postgres -d cargoplan_3d -f db\init\002_auth_rbac.sql
 ```
 
-4. Salin konfigurasi environment dan isi nilainya:
+**Linux (Bash):**
+
+```bash
+sudo -u postgres psql -c "CREATE DATABASE cargoplan_3d;"
+psql -h localhost -U postgres -d cargoplan_3d -f db/init/001_schema_postgresql.sql
+psql -h localhost -U postgres -d cargoplan_3d -f db/init/002_auth_rbac.sql
+```
+
+*(Jika user `postgres` belum punya password di Linux, atur dulu lewat `sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD '<PASSWORD_KUAT>';"`.)*
+
+5. Salin konfigurasi environment dan isi nilainya:
+
+**Windows (PowerShell):**
 
 ```powershell
-Copy-Item D:\Project\cargoplan-3d\.env.example D:\Project\cargoplan-3d\apps\web\.env.local
+Copy-Item .env.example apps\web\.env.local
 ```
 
-Edit `D:\Project\cargoplan-3d\apps\web\.env.local`:
+**Linux (Bash):**
+
+```bash
+cp .env.example apps/web/.env.local
+```
+
+Edit `apps/web/.env.local`:
 - `POSTGRES_PASSWORD`: password user `postgres`.
 - `DATABASE_URL`: `postgresql://postgres:<PASSWORD_URL_ENCODED>@localhost:5432/cargoplan_3d` (pastikan ada karakter `@` sebelum `localhost`, dan URL-encode karakter khusus seperti `@`, `#`, `:`, `/`, `%`, `&`).
-- `AUTH_SECRET`: string acak minimal 32 karakter.
+- `AUTH_SECRET`: string acak minimal 32 karakter (di Linux bisa dibuat dengan `openssl rand -hex 32`).
 - `ADMIN_USERNAME` / `ADMIN_PASSWORD`: akun Admin awal.
 - `OPERATOR_USERNAME` / `OPERATOR_PASSWORD`: akun Operator Gudang awal.
 
-5. Install dependensi web dan seed akun awal:
+6. Install dependensi web dan seed akun awal:
 
-```powershell
-cd D:\Project\cargoplan-3d\apps\web
+```bash
+cd apps/web
 npm install
 npm run seed:users
 ```
 
-6. Build & uji solver Rust:
+7. Build & uji solver Rust:
 
-```powershell
-cd D:\Project\cargoplan-3d\services\solver-rust
+```bash
+cd services/solver-rust
 cargo test
 cargo build --release
 ```
@@ -128,6 +193,8 @@ cargo build --release
 ## 6. Rebuild Setelah Mengubah Kode Rust
 
 Jika ada perubahan di `services/solver-rust/src/`:
+
+**Windows (PowerShell):**
 
 ```powershell
 Get-Process cargoplan-solver-rust -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -137,16 +204,35 @@ cargo build --release
 .\target\release\cargoplan-solver-rust.exe
 ```
 
-## 7. Alternatif Docker Compose (Jika Docker Desktop Tersedia)
+**Linux (Bash):**
+
+```bash
+pkill -f cargoplan-solver-rust || true
+cd /path/to/cargoplan-3d/services/solver-rust
+cargo test
+cargo build --release
+./target/release/cargoplan-solver-rust
+```
+
+## 7. Alternatif Docker Compose (Windows & Linux)
+
+**Windows (PowerShell):**
 
 ```powershell
-Copy-Item D:\Project\cargoplan-3d\apps\web\.env.local D:\Project\cargoplan-3d\.env
-cd D:\Project\cargoplan-3d
+Copy-Item apps\web\.env.local .env
 # Hanya solver Rust (tetap memakai PostgreSQL 19 lokal & npm run dev):
 docker compose up -d --build solver-rust
 ```
 
-Untuk menjalankan seluruh stack lewat Docker (`docker compose up --build`), hentikan service `postgresql-x64-19` lokal terlebih dahulu agar port `5432` tidak bentrok.
+**Linux (Bash):**
+
+```bash
+cp apps/web/.env.local .env
+# Hanya solver Rust (tetap memakai PostgreSQL 19 lokal & npm run dev):
+docker compose up -d --build solver-rust
+```
+
+Untuk menjalankan seluruh stack lewat Docker (`docker compose up --build`), hentikan service PostgreSQL lokal terlebih dahulu (`Stop-Service postgresql-x64-19` di Windows atau `sudo systemctl stop postgresql` di Linux) agar port `5432` tidak bentrok.
 
 ## 8. Troubleshooting Singkat
 
