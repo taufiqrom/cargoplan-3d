@@ -98,3 +98,13 @@ export interface SessionUser {
   displayName: string;
   role: "ADMIN" | "OPERATOR_GUDANG";
 }
+
+export interface AppUserRecord {
+  id: string;
+  username: string;
+  display_name: string;
+  role: "ADMIN" | "OPERATOR_GUDANG";
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}

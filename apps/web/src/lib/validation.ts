@@ -54,3 +54,29 @@ export const loginSchema = z.object({
   username: z.string().trim().min(1).max(60),
   password: z.string().min(1).max(200),
 });
+
+export const userCreateSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3, "Username minimal 3 karakter")
+    .max(60, "Username maksimal 60 karakter")
+    .regex(/^[a-zA-Z0-9._-]+$/, "Username hanya boleh berisi huruf, angka, titik, garis bawah, atau strip"),
+  display_name: z.string().trim().min(1, "Nama tampilan wajib diisi").max(120),
+  role: z.enum(["ADMIN", "OPERATOR_GUDANG"]),
+  password: z.string().min(6, "Password minimal 6 karakter").max(200),
+  is_active: z.boolean().default(true),
+});
+
+export const userUpdateSchema = z.object({
+  display_name: z.string().trim().min(1, "Nama tampilan wajib diisi").max(120),
+  role: z.enum(["ADMIN", "OPERATOR_GUDANG"]),
+  is_active: z.boolean(),
+  password: z
+    .string()
+    .max(200)
+    .optional()
+    .refine((val) => !val || val.length >= 6, {
+      message: "Password baru minimal 6 karakter",
+    }),
+});

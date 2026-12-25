@@ -5,11 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { SessionUser } from "@/lib/types";
 
-const NAV_ITEMS = [
+const NAV_ITEMS: Array<{ href: string; label: string; adminOnly?: boolean }> = [
   { href: "/", label: "Ringkasan" },
   { href: "/database", label: "Master Barang" },
   { href: "/planning", label: "Perencanaan 3D" },
   { href: "/report", label: "Laporan & Checklist" },
+  { href: "/users", label: "Akses & User", adminOnly: true },
 ];
 
 export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) {
@@ -18,6 +19,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const user = initialUser;
+  const visibleNavItems = NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === "ADMIN");
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -70,7 +72,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
           </Link>
 
           <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-1.5">
-            {NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const active =
                 item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
@@ -136,7 +138,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
           aria-label="Navigasi seluler"
           className="md:hidden bg-[#0f3d22] border-t border-[#3f8f5e]/50 px-4 py-3 space-y-1.5"
         >
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
             return (
