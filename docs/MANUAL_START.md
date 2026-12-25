@@ -133,27 +133,40 @@ cd cargoplan-3d
 ```
 
 3. Pastikan berada di prompt shell biasa (`PS ...>` atau `$`), bukan di dalam `psql` (`postgres-#`). Jika masih di `psql`, ketik `\q` lalu Enter.
-4. Buat database dan jalankan skema:
+4. Buat database dan jalankan **1 skrip instalasi lengkap** `db/install_all.sql` (berisi skema inti, tabel user RBAC, 12 preset kontainer & trucking, contoh master barang, dan view):
 
 **Windows (PowerShell):**
 
 ```powershell
 psql -U postgres -c "CREATE DATABASE cargoplan_3d;"
-psql -U postgres -d cargoplan_3d -f db\init\001_schema_postgresql.sql
-psql -U postgres -d cargoplan_3d -f db\init\002_auth_rbac.sql
-psql -U postgres -d cargoplan_3d -f db\init\003_trucking_presets.sql
+psql -U postgres -d cargoplan_3d -f db\install_all.sql
 ```
 
 **Linux (Bash):**
 
 ```bash
 sudo -u postgres psql -c "CREATE DATABASE cargoplan_3d;"
-psql -h localhost -U postgres -d cargoplan_3d -f db/init/001_schema_postgresql.sql
-psql -h localhost -U postgres -d cargoplan_3d -f db/init/002_auth_rbac.sql
-psql -h localhost -U postgres -d cargoplan_3d -f db/init/003_trucking_presets.sql
+psql -h localhost -U postgres -d cargoplan_3d -f db/install_all.sql
 ```
 
-*(Jika user `postgres` belum punya password di Linux, atur dulu lewat `sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD '<PASSWORD_KUAT>';"`.)*
+*(Jika user `postgres` belum punya password di Linux, atur dulu lewat `sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD '<PASSWORD_KUAT>';"`. Untuk upgrade database lama yang sudah ada, jalankan `db/install_all.sql` atau migrasi terpisah di `db/init/` seperti `003_trucking_presets.sql`.)*
+
+Daftar 12 preset `master_kontainer` bawaan (dimensi interior rata-rata):
+
+| Kode | Nama | P x L x T (cm) | Volume (m³) | Maks Berat (kg) |
+| :--- | :--- | :--- | ---: | ---: |
+| `bv_std` | Blind Van (Gran Max / L300) | 210 x 140 x 125 | 3.68 | 800 |
+| `pickup_box` | Pickup Box (L300 / Carry) | 235 x 160 x 135 | 5.08 | 1.000 |
+| `pickup_bak` | Pickup Bak (L300 / Carry) | 240 x 165 x 120 | 4.75 | 1.000 |
+| `cde_box` | CDE Box (Engkel 4 Roda) | 310 x 165 x 165 | 8.44 | 2.000 |
+| `cdd_box` | CDD Box (Double 6 Roda) | 420 x 190 x 190 | 15.16 | 4.000 |
+| `cdd_long` | CDD Long Box | 530 x 200 x 210 | 22.26 | 5.000 |
+| `20std` | 20ft Standard | 590 x 235 x 239 | 33.14 | 28.000 |
+| `fuso_box` | Fuso Box (Medium Truck) | 600 x 230 x 230 | 31.74 | 8.000 |
+| `tronton_box` | Tronton Box (10 Roda) | 940 x 240 x 240 | 54.14 | 15.000 |
+| `wingbox` | Tronton Wingbox | 940 x 240 x 245 | 55.27 | 18.000 |
+| `40std` | 40ft Standard | 1203 x 235 x 239 | 67.57 | 26.500 |
+| `40hc` | 40ft High Cube | 1203 x 235 x 269 | 76.05 | 26.480 |
 
 5. Salin konfigurasi environment dan isi nilainya:
 
