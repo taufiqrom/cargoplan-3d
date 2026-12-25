@@ -7,6 +7,9 @@ interface OverviewStats {
   itemCount: number;
   containerCount: number;
   planCount: number;
+  page: number;
+  pageSize: 10 | 30;
+  totalPages: number;
   recentPlans: Array<{
     id: string;
     nomor_rencana: string;
@@ -16,42 +19,59 @@ interface OverviewStats {
     total_unit_termuat: number;
     total_unit_tidak_muat: number;
     tanggal_rencana: string;
+    catatan: string | null;
   }>;
   dbError: string | null;
 }
 
-async function loadOverview(): Promise<OverviewStats> {
+async function loadOverview(rawPage?: string, rawPageSize?: string): Promise<OverviewStats> {
+  const pageSize: 10 | 30 = rawPageSize === "30" ? 30 : 10;
+  const parsedPage = Number.parseInt(rawPage ?? "1", 10);
+  const requestedPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
   try {
-    const [itemsRes, containersRes, plansCountRes, recentRes] = await Promise.all([
+    const [itemsRes, containersRes, plansCountRes] = await Promise.all([
       query<{ count: string }>("SELECT COUNT(*)::text AS count FROM master_barang"),
       query<{ count: string }>(
         "SELECT COUNT(*)::text AS count FROM master_kontainer WHERE is_active = TRUE"
       ),
       query<{ count: string }>("SELECT COUNT(*)::text AS count FROM rencana_muatan"),
-      query<{
-        id: string;
-        nomor_rencana: string;
-        nama_kontainer: string;
-        status: string;
-        utilisasi_volume_pct: number;
-        total_unit_termuat: number;
-        total_unit_tidak_muat: number;
-        tanggal_rencana: string;
-      }>(
-        `SELECT id, nomor_rencana, nama_kontainer, status,
-                utilisasi_volume_pct::float8 AS utilisasi_volume_pct,
-                total_unit_termuat, total_unit_tidak_muat,
-                tanggal_rencana::text AS tanggal_rencana
-         FROM rencana_muatan
-         ORDER BY created_at DESC
-         LIMIT 8`
-      ),
     ]);
+
+    const planCount = Number(plansCountRes.rows[0]?.count ?? 0);
+    const totalPages = Math.max(1, Math.ceil(planCount / pageSize));
+    const page = Math.min(requestedPage, totalPages);
+    const offset = (page - 1) * pageSize;
+
+    const recentRes = await query<{
+      id: string;
+      nomor_rencana: string;
+      nama_kontainer: string;
+      status: string;
+      utilisasi_volume_pct: number;
+      total_unit_termuat: number;
+      total_unit_tidak_muat: number;
+      tanggal_rencana: string;
+      catatan: string | null;
+    }>(
+      `SELECT id, nomor_rencana, nama_kontainer, status,
+              utilisasi_volume_pct::float8 AS utilisasi_volume_pct,
+              total_unit_termuat, total_unit_tidak_muat,
+              tanggal_rencana::text AS tanggal_rencana,
+              catatan
+       FROM rencana_muatan
+       ORDER BY created_at DESC
+       LIMIT $1 OFFSET $2`,
+      [pageSize, offset]
+    );
 
     return {
       itemCount: Number(itemsRes.rows[0]?.count ?? 0),
       containerCount: Number(containersRes.rows[0]?.count ?? 0),
-      planCount: Number(plansCountRes.rows[0]?.count ?? 0),
+      planCount,
+      page,
+      pageSize,
+      totalPages,
       recentPlans: recentRes.rows,
       dbError: null,
     };
@@ -60,16 +80,26 @@ async function loadOverview(): Promise<OverviewStats> {
       itemCount: 0,
       containerCount: 0,
       planCount: 0,
+      page: 1,
+      pageSize,
+      totalPages: 1,
       recentPlans: [],
       dbError: isPgMissingTableOrConnError(err)
-        ? "Database PostgreSQL 19 belum terhubung atau skema belum diinisialisasi. Atur DATABASE_URL lalu jalankan db/init/001_schema_postgresql.sql."
+        ? "Database PostgreSQL 19 belum terhubung atau skema belum diinisialisasi. Atur DATABASE_URL lalu jalankan db/install_all.sql."
         : "Gagal membaca ringkasan dari database.",
     };
   }
 }
 
-export default async function HomePage() {
-  const stats = await loadOverview();
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; pageSize?: string }>;
+}) {
+  const params = await searchParams;
+  const stats = await loadOverview(params.page, params.pageSize);
+  const startRow = stats.planCount === 0 ? 0 : (stats.page - 1) * stats.pageSize + 1;
+  const endRow = Math.min(stats.page * stats.pageSize, stats.planCount);
 
   return (
     <div className="space-y-6">
@@ -198,7 +228,7 @@ export default async function HomePage() {
           <div>
             <h2 className="text-base font-semibold text-[#0f172a]">Rencana Muatan Terbaru</h2>
             <p className="text-xs text-[#475569] mt-0.5">
-              Delapan rencana terakhir yang tersimpan di database PostgreSQL 19.
+              Daftar rencana terbaru yang tersimpan di database PostgreSQL 19.
             </p>
           </div>
           <Link
@@ -230,8 +260,9 @@ export default async function HomePage() {
                   <th className="py-3 px-3 font-semibold whitespace-nowrap">No. Rencana</th>
                   <th className="py-3 px-3 font-semibold whitespace-nowrap">Tanggal</th>
                   <th className="py-3 px-3 font-semibold whitespace-nowrap">Kontainer</th>
+                  <th className="py-3 px-3 font-semibold whitespace-nowrap">Tujuan / Catatan</th>
                   <th className="py-3 px-3 font-semibold whitespace-nowrap">Status</th>
-                  <th className="py-3 px-3 font-semibold min-w-[130px] whitespace-nowrap">Utilisasi Volume</th>
+                  <th className="py-3 px-3 font-semibold min-w-[120px] whitespace-nowrap">Utilisasi Vol</th>
                   <th className="py-3 px-3 font-semibold text-right whitespace-nowrap">Muat / Gagal</th>
                   <th className="py-3 px-3 font-semibold text-right whitespace-nowrap">Aksi</th>
                 </tr>
@@ -239,6 +270,7 @@ export default async function HomePage() {
               <tbody>
                 {stats.recentPlans.map((p) => {
                   const pct = Math.min(100, Math.max(0, Number(p.utilisasi_volume_pct) || 0));
+                  const note = p.catatan?.trim() || "";
                   return (
                     <tr
                       key={p.id}
@@ -252,6 +284,14 @@ export default async function HomePage() {
                       </td>
                       <td className="py-3 px-3 text-[#0f172a] font-medium whitespace-nowrap text-xs sm:text-sm">
                         {p.nama_kontainer}
+                      </td>
+                      <td
+                        title={note || undefined}
+                        className={`py-3 px-3 max-w-[200px] truncate text-xs sm:text-sm ${
+                          note ? "text-[#0f172a]" : "text-[#64748b]"
+                        }`}
+                      >
+                        {note || "-"}
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
                         <span
@@ -309,6 +349,76 @@ export default async function HomePage() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {stats.planCount > 0 && (
+          <div className="px-4 py-3 border-t border-[#bdd6c5] bg-[#f2f8f4] flex flex-wrap items-center justify-between gap-3 text-xs text-[#334155]">
+            <div className="font-mono-num">
+              Menampilkan <strong>{startRow}</strong> - <strong>{endRow}</strong> dari{" "}
+              <strong>{stats.planCount}</strong> rencana
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center gap-1.5" role="group" aria-label="Jumlah baris per halaman">
+                <span className="text-[#475569]">Per halaman:</span>
+                {([10, 30] as const).map((size) => {
+                  const active = stats.pageSize === size;
+                  return (
+                    <Link
+                      key={size}
+                      href={`/?page=1&pageSize=${size}`}
+                      aria-current={active ? "true" : undefined}
+                      className={`min-h-[36px] min-w-[40px] px-2.5 rounded-md font-mono-num font-semibold inline-flex items-center justify-center border transition-colors ${
+                        active
+                          ? "bg-[#14532d] border-[#14532d] text-white"
+                          : "bg-white border-[#64748b] text-[#0f172a] hover:bg-[#e7f2ea]"
+                      }`}
+                    >
+                      {size}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <nav aria-label="Paginasi rencana muatan" className="inline-flex items-center gap-1.5">
+                {stats.page > 1 ? (
+                  <Link
+                    href={`/?page=${stats.page - 1}&pageSize=${stats.pageSize}`}
+                    className="min-h-[36px] px-3 rounded-md border border-[#14532d] bg-white text-[#14532d] hover:bg-[#14532d] hover:text-white font-medium inline-flex items-center transition-colors"
+                  >
+                    Sebelumnya
+                  </Link>
+                ) : (
+                  <span
+                    aria-disabled="true"
+                    className="min-h-[36px] px-3 rounded-md border border-[#bdd6c5] bg-white text-[#64748b] font-medium inline-flex items-center cursor-not-allowed"
+                  >
+                    Sebelumnya
+                  </span>
+                )}
+
+                <span className="px-2 font-mono-num font-semibold text-[#0f172a]">
+                  Hal {stats.page} / {stats.totalPages}
+                </span>
+
+                {stats.page < stats.totalPages ? (
+                  <Link
+                    href={`/?page=${stats.page + 1}&pageSize=${stats.pageSize}`}
+                    className="min-h-[36px] px-3 rounded-md border border-[#14532d] bg-white text-[#14532d] hover:bg-[#14532d] hover:text-white font-medium inline-flex items-center transition-colors"
+                  >
+                    Berikutnya
+                  </Link>
+                ) : (
+                  <span
+                    aria-disabled="true"
+                    className="min-h-[36px] px-3 rounded-md border border-[#bdd6c5] bg-white text-[#64748b] font-medium inline-flex items-center cursor-not-allowed"
+                  >
+                    Berikutnya
+                  </span>
+                )}
+              </nav>
+            </div>
           </div>
         )}
       </section>
