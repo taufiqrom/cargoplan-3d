@@ -1,0 +1,556 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { exportPlanToExcel, exportPlanToPdf } from "@/lib/export-report";
+import type {
+  DetailRencanaMuatan,
+  PlacementRow,
+  RencanaMuatan,
+  SessionUser,
+} from "@/lib/types";
+
+function ReportContent() {
+  const searchParams = useSearchParams();
+  const initialPlanId = searchParams.get("plan");
+
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [plans, setPlans] = useState<RencanaMuatan[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>("");
+  const [plan, setPlan] = useState<RencanaMuatan | null>(null);
+  const [details, setDetails] = useState<DetailRencanaMuatan[]>([]);
+  const [placements, setPlacements] = useState<PlacementRow[]>([]);
+  const [viewMode, setViewMode] = useState<"step" | "group">("step");
+
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<"excel" | "pdf" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const canCheck = user?.role === "ADMIN" || user?.role === "OPERATOR_GUDANG";
+
+  const loadPlan = useCallback(async (id: string) => {
+    setError(null);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/plans/${id}`, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Gagal memuat laporan rencana.");
+        return;
+      }
+      setPlan(data.plan);
+      setDetails(data.details ?? []);
+      setPlacements(data.placements ?? []);
+      setSelectedPlanId(id);
+    } catch {
+      setError("Gagal menghubungi server.");
+    }
+  }, []);
+
+  useEffect(() => {
+    async function init() {
+      setLoading(true);
+      try {
+        const [meRes, pRes] = await Promise.all([
+          fetch("/api/auth/me", { cache: "no-store" }),
+          fetch("/api/plans", { cache: "no-store" }),
+        ]);
+        const me = await meRes.json().catch(() => ({}));
+        const pData = await pRes.json().catch(() => ({}));
+        setUser(me.user ?? null);
+        const list = (pData.plans ?? []) as RencanaMuatan[];
+        setPlans(list);
+        if (!pRes.ok) setError(pData.error || "Database belum terhubung.");
+
+        const targetId = initialPlanId || list[0]?.id;
+        if (targetId) {
+          await loadPlan(targetId);
+        }
+      } catch {
+        setError("Gagal memuat daftar laporan.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    void init();
+  }, [initialPlanId, loadPlan]);
+
+  async function toggleChecklist(row: PlacementRow) {
+    setUpdatingId(row.id);
+    setError(null);
+    setFeedback(null);
+    const nextValue = !row.sudah_dimuat_lapangan;
+    try {
+      const res = await fetch("/api/checklist", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          placement_id: row.id,
+          sudah_dimuat_lapangan: nextValue,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Gagal menyimpan status checklist.");
+        return;
+      }
+      setPlacements((prev) =>
+        prev.map((p) =>
+          p.id === row.id ? { ...p, sudah_dimuat_lapangan: nextValue } : p
+        )
+      );
+      if (plan && data.total_count > 0) {
+        setPlan({
+          ...plan,
+          status: data.completed_count === data.total_count ? "COMPLETED" : "OPTIMIZED",
+        });
+      }
+      setFeedback(
+        `Langkah #${row.urutan_muat} ditandai ${nextValue ? "sudah dimuat" : "belum dimuat"}.`
+      );
+    } catch {
+      setError("Koneksi gagal saat menyimpan checklist.");
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  const loadedDetails = useMemo(() => details.filter((d) => d.qty_termuat > 0), [details]);
+  const unplacedDetails = useMemo(() => details.filter((d) => d.qty_tidak_muat > 0), [details]);
+  const checkedCount = useMemo(
+    () => placements.filter((p) => p.sudah_dimuat_lapangan).length,
+    [placements]
+  );
+
+  const groupedPlacements = useMemo(() => {
+    const groups = new Map<string, PlacementRow[]>();
+    for (const p of placements) {
+      const key = `${p.zona_kedalaman ?? "Umum"} | Sisi ${p.sisi_posisi ?? "Tengah"}`;
+      const arr = groups.get(key) ?? [];
+      arr.push(p);
+      groups.set(key, arr);
+    }
+    return [...groups.entries()];
+  }, [placements]);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#cfd5dc] pb-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-[#14191d] tracking-tight">
+            Laporan & Panduan Penataan Lapangan
+          </h1>
+          <p className="text-sm text-[#4b5560] mt-1">
+            Ringkasan utilisasi, rekap barang masuk atau gagal muat, panduan urutan muat,
+            checklist lapangan, dan ekspor Excel/PDF.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="report-plan-select" className="text-xs font-medium text-[#4b5560]">
+            Pilih Rencana
+          </label>
+          <select
+            id="report-plan-select"
+            value={selectedPlanId}
+            onChange={(e) => {
+              if (e.target.value) void loadPlan(e.target.value);
+            }}
+            className="min-h-[44px] px-3 rounded border border-[#6b7785] bg-white text-sm"
+          >
+            {plans.length === 0 && <option value="">Belum ada rencana</option>}
+            {plans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nomor_rencana} ({p.status})
+              </option>
+            ))}
+          </select>
+
+          {plan && (
+            <>
+              <button
+                type="button"
+                disabled={exporting !== null}
+                onClick={async () => {
+                  setExporting("excel");
+                  setError(null);
+                  try {
+                    await exportPlanToExcel(plan, details, placements);
+                  } catch {
+                    setError("Gagal membuat file Excel.");
+                  } finally {
+                    setExporting(null);
+                  }
+                }}
+                className="min-h-[44px] px-4 rounded border border-[#0f2d46] bg-white hover:bg-[#f4f5f2] disabled:opacity-60 text-[#0f2d46] text-sm font-medium"
+              >
+                {exporting === "excel" ? "Menyiapkan Excel..." : "Export Excel"}
+              </button>
+              <button
+                type="button"
+                disabled={exporting !== null}
+                onClick={() => {
+                  setExporting("pdf");
+                  setError(null);
+                  try {
+                    exportPlanToPdf(plan, details, placements);
+                  } catch {
+                    setError("Gagal membuat file PDF.");
+                  } finally {
+                    setExporting(null);
+                  }
+                }}
+                className="min-h-[44px] px-4 rounded bg-[#0f2d46] hover:bg-[#173f61] disabled:opacity-60 text-white text-sm font-medium"
+              >
+                {exporting === "pdf" ? "Merender PDF..." : "Export PDF Landscape"}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div role="alert" className="p-3 rounded border border-[#991b1b] bg-[#fef2f2] text-[#991b1b] text-sm">
+          {error}
+        </div>
+      )}
+      {feedback && (
+        <div role="status" className="p-3 rounded border border-[#166534] bg-[#ecfdf5] text-[#166534] text-sm">
+          {feedback}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="p-6 bg-white border border-[#cfd5dc] rounded-md text-sm text-[#4b5560]">
+          Memuat laporan...
+        </div>
+      ) : !plan ? (
+        <div className="p-6 bg-white border border-[#cfd5dc] rounded-md text-sm text-[#4b5560]">
+          Belum ada rencana muatan yang tersedia.{" "}
+          <Link href="/planning" className="text-[#0f2d46] underline font-medium">
+            Buat rencana di halaman Perencanaan 3D.
+          </Link>
+        </div>
+      ) : (
+        <>
+          <section
+            aria-label="Ringkasan utilisasi"
+            className="grid grid-cols-2 lg:grid-cols-5 gap-3"
+          >
+            <div className="bg-white border border-[#cfd5dc] rounded-md p-4">
+              <div className="text-xs text-[#4b5560]">Utilisasi Volume</div>
+              <div className="text-2xl font-semibold font-mono-num text-[#14191d] mt-1">
+                {Number(plan.utilisasi_volume_pct).toFixed(2)}%
+              </div>
+              <div className="text-xs text-[#4b5560] font-mono-num mt-0.5">
+                {Number(plan.total_volume_termuat_m3).toFixed(3)} m3
+              </div>
+            </div>
+            <div className="bg-white border border-[#cfd5dc] rounded-md p-4">
+              <div className="text-xs text-[#4b5560]">Utilisasi Berat</div>
+              <div className="text-2xl font-semibold font-mono-num text-[#14191d] mt-1">
+                {Number(plan.utilisasi_berat_pct).toFixed(2)}%
+              </div>
+              <div className="text-xs text-[#4b5560] font-mono-num mt-0.5">
+                {Number(plan.total_berat_termuat_kg).toFixed(1)} kg
+              </div>
+            </div>
+            <div className="bg-white border border-[#cfd5dc] rounded-md p-4">
+              <div className="text-xs text-[#4b5560]">Unit Termuat</div>
+              <div className="text-2xl font-semibold font-mono-num text-[#166534] mt-1">
+                {plan.total_unit_termuat}
+              </div>
+            </div>
+            <div className="bg-white border border-[#cfd5dc] rounded-md p-4">
+              <div className="text-xs text-[#4b5560]">Unit Tidak Muat</div>
+              <div className="text-2xl font-semibold font-mono-num text-[#991b1b] mt-1">
+                {plan.total_unit_tidak_muat}
+              </div>
+            </div>
+            <div className="bg-white border border-[#cfd5dc] rounded-md p-4 col-span-2 lg:col-span-1">
+              <div className="text-xs text-[#4b5560]">Checklist Lapangan</div>
+              <div className="text-2xl font-semibold font-mono-num text-[#0f2d46] mt-1">
+                {checkedCount} / {placements.length}
+              </div>
+              <div className="text-xs text-[#4b5560] mt-0.5">Status: {plan.status}</div>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section className="bg-white border border-[#cfd5dc] rounded-md">
+              <div className="px-4 py-3 border-b border-[#cfd5dc]">
+                <h2 className="text-base font-semibold text-[#14191d]">
+                  Rekap Barang Masuk (Per SKU)
+                </h2>
+              </div>
+              {loadedDetails.length === 0 ? (
+                <div className="p-4 text-sm text-[#4b5560]">Belum ada barang termuat.</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#f4f5f2] text-xs text-[#4b5560] border-b border-[#cfd5dc]">
+                        <th className="py-2 px-4 font-semibold">SKU</th>
+                        <th className="py-2 px-4 font-semibold">Barang</th>
+                        <th className="py-2 px-4 font-semibold text-right">Termuat</th>
+                        <th className="py-2 px-4 font-semibold text-right">Total Berat</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {loadedDetails.map((d) => (
+                        <tr key={d.id} className="border-b border-[#e5e9ee] last:border-b-0">
+                          <td className="py-2.5 px-4 font-mono-num font-medium">{d.sku}</td>
+                          <td className="py-2.5 px-4">{d.nama_barang}</td>
+                          <td className="py-2.5 px-4 font-mono-num text-right">
+                            {d.qty_termuat} / {d.qty_rencana}
+                          </td>
+                          <td className="py-2.5 px-4 font-mono-num text-right">
+                            {(d.berat_kg * d.qty_termuat).toFixed(1)} kg
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <section className="bg-white border border-[#cfd5dc] rounded-md">
+              <div className="px-4 py-3 border-b border-[#cfd5dc]">
+                <h2 className="text-base font-semibold text-[#14191d]">
+                  Barang Tidak Muat & Alasan
+                </h2>
+              </div>
+              {unplacedDetails.length === 0 ? (
+                <div className="p-4 text-sm text-[#166534] bg-[#ecfdf5]">
+                  Semua barang dalam rencana berhasil dimuat ke kontainer.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#f4f5f2] text-xs text-[#4b5560] border-b border-[#cfd5dc]">
+                        <th className="py-2 px-4 font-semibold">SKU</th>
+                        <th className="py-2 px-4 font-semibold text-right">Gagal</th>
+                        <th className="py-2 px-4 font-semibold">Alasan</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {unplacedDetails.map((d) => (
+                        <tr key={d.id} className="border-b border-[#e5e9ee] last:border-b-0">
+                          <td className="py-2.5 px-4 font-mono-num font-medium text-[#991b1b]">
+                            {d.sku}
+                            <div className="font-sans font-normal text-[#4b5560] text-xs">
+                              {d.nama_barang}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-4 font-mono-num text-right text-[#991b1b]">
+                            {d.qty_tidak_muat}
+                          </td>
+                          <td className="py-2.5 px-4 text-xs text-[#14191d]">
+                            {d.catatan || "Ruang kosong atau aturan tumpuk tidak mencukupi"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+
+          <section className="bg-white border border-[#cfd5dc] rounded-md">
+            <div className="px-4 py-3 border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-[#14191d]">
+                  Panduan Penataan (Urutan Muat Lapangan)
+                </h2>
+                {!canCheck && (
+                  <p className="text-xs text-[#4b5560] mt-0.5">
+                    Masuk sebagai Admin atau Operator Gudang untuk mencentang checklist.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex rounded border border-[#6b7785] overflow-hidden">
+                <button
+                  type="button"
+                  aria-pressed={viewMode === "step"}
+                  onClick={() => setViewMode("step")}
+                  className={`min-h-[36px] px-3 text-xs font-medium ${
+                    viewMode === "step"
+                      ? "bg-[#0f2d46] text-white"
+                      : "bg-white text-[#14191d] hover:bg-[#f4f5f2]"
+                  }`}
+                >
+                  Per Langkah
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={viewMode === "group"}
+                  onClick={() => setViewMode("group")}
+                  className={`min-h-[36px] px-3 text-xs font-medium border-l border-[#6b7785] ${
+                    viewMode === "group"
+                      ? "bg-[#0f2d46] text-white"
+                      : "bg-white text-[#14191d] hover:bg-[#f4f5f2]"
+                  }`}
+                >
+                  Per Grup Zona
+                </button>
+              </div>
+            </div>
+
+            {placements.length === 0 ? (
+              <div className="p-6 text-sm text-[#4b5560]">
+                Belum ada urutan penataan 3D. Jalankan optimasi di halaman Perencanaan 3D.
+              </div>
+            ) : viewMode === "step" ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#f4f5f2] text-xs text-[#4b5560] border-b border-[#cfd5dc]">
+                      <th className="py-2.5 px-3 font-semibold">Cek</th>
+                      <th className="py-2.5 px-3 font-semibold">Langkah</th>
+                      <th className="py-2.5 px-3 font-semibold">SKU / Barang</th>
+                      <th className="py-2.5 px-3 font-semibold">Zona & Sisi</th>
+                      <th className="py-2.5 px-3 font-semibold">Orientasi & Koordinat</th>
+                      <th className="py-2.5 px-3 font-semibold">Instruksi Operator</th>
+                      <th className="py-2.5 px-3 font-semibold">3D</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {placements.map((p) => (
+                      <tr
+                        key={p.id}
+                        className={`border-b border-[#e5e9ee] last:border-b-0 ${
+                          p.sudah_dimuat_lapangan ? "bg-[#ecfdf5]/60" : ""
+                        }`}
+                      >
+                        <td className="py-3 px-3">
+                          <label className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">
+                            <input
+                              type="checkbox"
+                              checked={p.sudah_dimuat_lapangan}
+                              disabled={!canCheck || updatingId === p.id}
+                              onChange={() => void toggleChecklist(p)}
+                              aria-label={`Tandai langkah ${p.urutan_muat} ${p.sku} sudah dimuat`}
+                              className="w-5 h-5 accent-[#166534]"
+                            />
+                          </label>
+                        </td>
+                        <td className="py-3 px-3 font-mono-num font-semibold text-[#14191d]">
+                          #{p.urutan_muat}
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="font-mono-num font-medium text-[#14191d] inline-flex items-center gap-1.5">
+                            <span
+                              aria-hidden="true"
+                              style={{ backgroundColor: p.warna_hex }}
+                              className="w-2.5 h-2.5 rounded-sm border border-[#14191d]"
+                            />
+                            {p.sku}
+                          </div>
+                          <div className="text-xs text-[#4b5560]">{p.nama_barang}</div>
+                        </td>
+                        <td className="py-3 px-3 text-xs text-[#14191d]">
+                          <div>{p.zona_kedalaman ?? "-"}</div>
+                          <div className="text-[#4b5560]">Sisi {p.sisi_posisi ?? "-"}</div>
+                        </td>
+                        <td className="py-3 px-3 text-xs font-mono-num text-[#14191d] whitespace-nowrap">
+                          <div>
+                            ({p.posisi_x_cm}, {p.posisi_y_cm}, {p.posisi_z_cm}) cm
+                          </div>
+                          <div className="text-[#4b5560]">
+                            {p.dimensi_l_cm}x{p.dimensi_w_cm}x{p.dimensi_h_cm} cm |{" "}
+                            {p.is_diputar ? "Diputar" : "Standar"}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-xs text-[#14191d] max-w-xs">
+                          {p.instruksi_operator}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <Link
+                            href={`/planning?plan=${plan.id}&step=${p.urutan_muat}`}
+                            className="min-h-[36px] px-2.5 rounded border border-[#0f2d46] text-[#0f2d46] hover:bg-[#f4f5f2] text-xs font-medium inline-flex items-center"
+                          >
+                            Lihat di 3D
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="divide-y divide-[#cfd5dc]">
+                {groupedPlacements.map(([groupLabel, rows]) => (
+                  <div key={groupLabel} className="p-4 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[#0f2d46]">{groupLabel}</h3>
+                      <span className="text-xs font-mono-num text-[#4b5560]">
+                        {rows.filter((r) => r.sudah_dimuat_lapangan).length} / {rows.length} selesai
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {rows.map((p) => (
+                        <div
+                          key={p.id}
+                          className={`p-3 rounded border text-xs flex items-center justify-between gap-2 ${
+                            p.sudah_dimuat_lapangan
+                              ? "border-[#166534] bg-[#ecfdf5]/70"
+                              : "border-[#cfd5dc] bg-white"
+                          }`}
+                        >
+                          <label className="flex items-start gap-2.5 flex-1 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={p.sudah_dimuat_lapangan}
+                              disabled={!canCheck || updatingId === p.id}
+                              onChange={() => void toggleChecklist(p)}
+                              className="w-4 h-4 mt-0.5 accent-[#166534]"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-semibold text-[#14191d] font-mono-num">
+                                #{p.urutan_muat} {p.sku}
+                              </div>
+                              <div className="text-[#4b5560] truncate">{p.nama_barang}</div>
+                              <div className="font-mono-num text-[#4b5560]">
+                                ({p.posisi_x_cm},{p.posisi_y_cm},{p.posisi_z_cm}) cm |{" "}
+                                {p.is_diputar ? "Diputar" : "Standar"}
+                              </div>
+                            </div>
+                          </label>
+                          <Link
+                            href={`/planning?plan=${plan.id}&step=${p.urutan_muat}`}
+                            className="shrink-0 min-h-[36px] px-2.5 rounded border border-[#0f2d46] text-[#0f2d46] text-xs font-medium inline-flex items-center"
+                          >
+                            3D
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function ReportPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 text-sm text-[#4b5560]">Memuat halaman laporan...</div>
+      }
+    >
+      <ReportContent />
+    </Suspense>
+  );
+}

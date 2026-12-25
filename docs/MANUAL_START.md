@@ -1,0 +1,162 @@
+# Manual Start Aplikasi: CargoPlan 3D
+
+Panduan ini berisi langkah menyalakan, memeriksa, menghentikan, dan mengatasi kendala umum aplikasi **CargoPlan 3D** di Windows (PowerShell).
+
+## 1. Ringkasan Komponen & Port
+
+| Komponen | Lokasi | Port | Fungsi |
+| :--- | :--- | :--- | :--- |
+| PostgreSQL 19 | Service Windows `postgresql-x64-19` | `5432` | Menyimpan master barang, kontainer, rencana, urutan 3D, checklist, dan user RBAC |
+| Solver Rust | `services/solver-rust/target/release/cargoplan-solver-rust.exe` | `8081` | Mesin optimasi 3D bin packing (BRKGA + EMS, satuan mm integer) |
+| Web App (Next.js) | `apps/web` | `3000` | UI (`/database`, `/planning`, `/report`), API, visualisasi Three.js, ekspor Excel/PDF |
+
+## 2. Start Harian (Setelah Setup Awal Selesai)
+
+### Langkah 1: Pastikan PostgreSQL 19 berjalan
+
+Jalankan di PowerShell:
+
+```powershell
+Get-Service postgresql-x64-19
+```
+
+Jika status bukan `Running`, nyalakan service (PowerShell **Run as administrator**):
+
+```powershell
+Start-Service postgresql-x64-19
+```
+
+### Langkah 2: Jalankan Solver Rust (Terminal 1)
+
+```powershell
+cd D:\Project\cargoplan-3d\services\solver-rust
+.\target\release\cargoplan-solver-rust.exe
+```
+
+Biarkan jendela terminal ini tetap terbuka selama aplikasi dipakai.
+
+### Langkah 3: Jalankan Web App (Terminal 2)
+
+Mode pengembangan (`dev`):
+
+```powershell
+cd D:\Project\cargoplan-3d\apps\web
+npm run dev
+```
+
+Atau mode produksi (`build` sekali, lalu `start`):
+
+```powershell
+cd D:\Project\cargoplan-3d\apps\web
+npm run build
+npm run start
+```
+
+### Langkah 4: Buka Aplikasi
+
+Buka browser ke: `http://localhost:3000`
+
+- Masuk sebagai **Admin** untuk kelola master barang, upload Excel, buat rencana, dan jalankan optimasi.
+- Masuk sebagai **Operator Gudang** untuk membaca rencana 3D, laporan, dan memperbarui checklist lapangan.
+
+## 3. Verifikasi Cepat
+
+Jalankan di PowerShell (Terminal baru):
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8081/health
+Invoke-RestMethod http://127.0.0.1:3000/api/health
+```
+
+Hasil yang diharapkan:
+- Port `8081`: `status = ok`, `service = cargoplan-solver-rust`.
+- Port `3000`: `status = ok`, `database = ok`, `solver = ok`.
+
+## 4. Cara Menghentikan Aplikasi
+
+- Pada Terminal 1 (Solver Rust): tekan `Ctrl + C`.
+- Pada Terminal 2 (Web App): tekan `Ctrl + C`.
+- PostgreSQL (`postgresql-x64-19`) dapat dibiarkan tetap `Running` karena berstatus `Automatic`.
+
+Jika proses `cargoplan-solver-rust.exe` berjalan di background (tanpa jendela terminal):
+
+```powershell
+Get-Process cargoplan-solver-rust -ErrorAction SilentlyContinue | Stop-Process -Force
+```
+
+## 5. Setup Awal (Hanya Sekali / Pindah Komputer)
+
+1. Pastikan terpasang: **PostgreSQL 19**, **Node.js 26 LTS**, **Rust (`stable-x86_64-pc-windows-gnu`) + WinLibs MinGW-w64** (atau Docker Desktop).
+2. Pastikan berada di prompt **PowerShell** (`PS ...>`), bukan di dalam `psql` (`postgres-#`). Jika masih di `psql`, ketik `\q` lalu Enter.
+3. Buat database dan jalankan skema:
+
+```powershell
+psql -U postgres -c "CREATE DATABASE cargoplan_3d;"
+psql -U postgres -d cargoplan_3d -f D:\Project\cargoplan-3d\db\init\001_schema_postgresql.sql
+psql -U postgres -d cargoplan_3d -f D:\Project\cargoplan-3d\db\init\002_auth_rbac.sql
+```
+
+4. Salin konfigurasi environment dan isi nilainya:
+
+```powershell
+Copy-Item D:\Project\cargoplan-3d\.env.example D:\Project\cargoplan-3d\apps\web\.env.local
+```
+
+Edit `D:\Project\cargoplan-3d\apps\web\.env.local`:
+- `POSTGRES_PASSWORD`: password user `postgres`.
+- `DATABASE_URL`: `postgresql://postgres:<PASSWORD_URL_ENCODED>@localhost:5432/cargoplan_3d` (pastikan ada karakter `@` sebelum `localhost`, dan URL-encode karakter khusus seperti `@`, `#`, `:`, `/`, `%`, `&`).
+- `AUTH_SECRET`: string acak minimal 32 karakter.
+- `ADMIN_USERNAME` / `ADMIN_PASSWORD`: akun Admin awal.
+- `OPERATOR_USERNAME` / `OPERATOR_PASSWORD`: akun Operator Gudang awal.
+
+5. Install dependensi web dan seed akun awal:
+
+```powershell
+cd D:\Project\cargoplan-3d\apps\web
+npm install
+npm run seed:users
+```
+
+6. Build & uji solver Rust:
+
+```powershell
+cd D:\Project\cargoplan-3d\services\solver-rust
+cargo test
+cargo build --release
+```
+
+## 6. Rebuild Setelah Mengubah Kode Rust
+
+Jika ada perubahan di `services/solver-rust/src/`:
+
+```powershell
+Get-Process cargoplan-solver-rust -ErrorAction SilentlyContinue | Stop-Process -Force
+cd D:\Project\cargoplan-3d\services\solver-rust
+cargo test
+cargo build --release
+.\target\release\cargoplan-solver-rust.exe
+```
+
+## 7. Alternatif Docker Compose (Jika Docker Desktop Tersedia)
+
+```powershell
+Copy-Item D:\Project\cargoplan-3d\apps\web\.env.local D:\Project\cargoplan-3d\.env
+cd D:\Project\cargoplan-3d
+# Hanya solver Rust (tetap memakai PostgreSQL 19 lokal & npm run dev):
+docker compose up -d --build solver-rust
+```
+
+Untuk menjalankan seluruh stack lewat Docker (`docker compose up --build`), hentikan service `postgresql-x64-19` lokal terlebih dahulu agar port `5432` tidak bentrok.
+
+## 8. Troubleshooting Singkat
+
+| Gejala / Error | Penyebab | Solusi |
+| :--- | :--- | :--- |
+| `invalid command \Project` di terminal | Menjalankan perintah `psql -f ...` saat masih di dalam prompt `postgres-#` | Ketik `\q`, lalu jalankan perintah `psql` di PowerShell |
+| `FATAL: password authentication failed for user "Postgres"` | Nama user huruf besar (`P`) | Gunakan huruf kecil: `psql -U postgres` |
+| `error: password authentication failed for user "postgres"` saat `npm run seed:users` | `DATABASE_URL` tidak sama dengan `POSTGRES_PASSWORD` (masih `CHANGE_ME`) | Perbarui `DATABASE_URL` di `apps/web/.env.local` |
+| `TypeError: Invalid URL` saat `npm run seed:users` | Karakter `@` hilang sebelum `localhost` atau karakter khusus di password belum di-URL-encode | Perbaiki format `postgresql://postgres:<enc>@localhost:5432/cargoplan_3d` |
+| Tombol **Hitung & Optimasi Muatan** gagal (`solver offline`) | `cargoplan-solver-rust.exe` belum jalan | Jalankan Langkah 2 di atas, lalu cek `http://127.0.0.1:8081/health` |
+| `cargo` atau `psql` tidak dikenali di terminal | Terminal dibuka sebelum instalasi atau update `PATH` | Tutup lalu buka terminal baru |
+| `eval() is not supported` atau error Trusted Types saat `npm run dev` | Kebijakan CSP produksi aktif di mode dev | Pastikan memakai `next.config.ts` terbaru (Trusted Types report-only di dev, enforce di produksi) lalu hard refresh `Ctrl + Shift + R` |
+| Upload Excel Master / Rencana ditolak | Nama sheet salah, ukuran > 5 MB, atau `nama_barang` belum ada di Master | Gunakan template terbaru dari tombol **Download Template Excel** (`Master_Barang` untuk master, `Rencana_Muatan` untuk perencanaan) |
