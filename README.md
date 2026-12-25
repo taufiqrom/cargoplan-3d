@@ -6,7 +6,7 @@ Aplikasi perencanaan, optimasi 3D bin packing, dan panduan penataan muatan konta
 
 - `docs/ARSITEKTUR.md`: Panduan arsitektur sistem dan stack.
 - `docs/schema_postgresql.sql`: Skema database PostgreSQL 19 (native `uuidv7()`).
-- `db/init/`: Skrip inisialisasi database (`001_schema_postgresql.sql` dan `002_auth_rbac.sql`).
+- `db/init/`: Skrip inisialisasi database (`001_schema_postgresql.sql`, `002_auth_rbac.sql`, dan `003_trucking_presets.sql`).
 - `services/solver-rust/`: HTTP microservice Rust (Axum + Tokio) untuk optimasi BRKGA + EMS dalam satuan milimeter integer.
 - `apps/web/`: Aplikasi Next.js 16 + React 19.3 + TypeScript + Tailwind CSS + Three.js.
 - `docker-compose.yml`: Orkestrasi PostgreSQL 19, `solver-rust`, dan `web`.
@@ -24,6 +24,7 @@ Copy-Item .env.example apps\web\.env.local
 psql -U postgres -c "CREATE DATABASE cargoplan_3d;"
 psql -U postgres -d cargoplan_3d -f db\init\001_schema_postgresql.sql
 psql -U postgres -d cargoplan_3d -f db\init\002_auth_rbac.sql
+psql -U postgres -d cargoplan_3d -f db\init\003_trucking_presets.sql
 ```
 
 **Linux (Bash):**
@@ -32,6 +33,7 @@ cp .env.example apps/web/.env.local
 sudo -u postgres psql -c "CREATE DATABASE cargoplan_3d;"
 psql -h localhost -U postgres -d cargoplan_3d -f db/init/001_schema_postgresql.sql
 psql -h localhost -U postgres -d cargoplan_3d -f db/init/002_auth_rbac.sql
+psql -h localhost -U postgres -d cargoplan_3d -f db/init/003_trucking_presets.sql
 ```
 
 3. Seed akun RBAC (`ADMIN` dan `OPERATOR_GUDANG`):

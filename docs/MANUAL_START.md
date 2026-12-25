@@ -141,6 +141,7 @@ cd cargoplan-3d
 psql -U postgres -c "CREATE DATABASE cargoplan_3d;"
 psql -U postgres -d cargoplan_3d -f db\init\001_schema_postgresql.sql
 psql -U postgres -d cargoplan_3d -f db\init\002_auth_rbac.sql
+psql -U postgres -d cargoplan_3d -f db\init\003_trucking_presets.sql
 ```
 
 **Linux (Bash):**
@@ -149,6 +150,7 @@ psql -U postgres -d cargoplan_3d -f db\init\002_auth_rbac.sql
 sudo -u postgres psql -c "CREATE DATABASE cargoplan_3d;"
 psql -h localhost -U postgres -d cargoplan_3d -f db/init/001_schema_postgresql.sql
 psql -h localhost -U postgres -d cargoplan_3d -f db/init/002_auth_rbac.sql
+psql -h localhost -U postgres -d cargoplan_3d -f db/init/003_trucking_presets.sql
 ```
 
 *(Jika user `postgres` belum punya password di Linux, atur dulu lewat `sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD '<PASSWORD_KUAT>';"`.)*
