@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { DeletePlanButton } from "@/components/DeletePlanButton";
+import { getSessionUser } from "@/lib/auth";
 import { isPgMissingTableOrConnError, query } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -97,7 +99,11 @@ export default async function HomePage({
   searchParams: Promise<{ page?: string; pageSize?: string }>;
 }) {
   const params = await searchParams;
-  const stats = await loadOverview(params.page, params.pageSize);
+  const [stats, sessionUser] = await Promise.all([
+    loadOverview(params.page, params.pageSize),
+    getSessionUser(),
+  ]);
+  const isAdmin = sessionUser?.role === "ADMIN";
   const startRow = stats.planCount === 0 ? 0 : (stats.page - 1) * stats.pageSize + 1;
   const endRow = Math.min(stats.page * stats.pageSize, stats.planCount);
 
@@ -342,6 +348,9 @@ export default async function HomePage({
                           >
                             Laporan
                           </Link>
+                          {isAdmin && (
+                            <DeletePlanButton id={p.id} nomorRencana={p.nomor_rencana} />
+                          )}
                         </div>
                       </td>
                     </tr>
