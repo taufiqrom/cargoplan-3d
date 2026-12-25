@@ -78,7 +78,7 @@ export default async function HomePage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
             Operasional Muatan Kontainer
           </h1>
-          <p className="text-sm sm:text-[15px] text-[#e0f2fe] max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-[15px] text-[#dcfce7] max-w-2xl leading-relaxed">
             Kelola katalog dimensi barang, hitung penataan 3D dengan solver Rust BRKGA + EMS,
             dan pantau checklist pemuatan lapangan.
           </p>
@@ -91,7 +91,7 @@ export default async function HomePage() {
             </Link>
             <Link
               href="/database"
-              className="min-h-[44px] px-5 rounded-md border border-[#93c5fd] bg-[#094ea3] hover:bg-[#084c99] text-white text-sm font-medium flex items-center transition-colors"
+              className="min-h-[44px] px-5 rounded-md border border-[#6eb889] bg-[#0f3d22] hover:bg-[#0b2e1a] text-white text-sm font-medium flex items-center transition-colors"
             >
               Buka Master Barang
             </Link>
@@ -101,10 +101,10 @@ export default async function HomePage() {
         {!stats.dbError && (
           <div
             aria-label="Ringkasan data aktual"
-            className="lg:col-span-5 grid grid-cols-3 rounded-lg bg-[#084c99]/75 border border-[#60a5fa]/60 divide-x divide-[#60a5fa]/50"
+            className="lg:col-span-5 grid grid-cols-3 rounded-lg bg-[#0b2e1a]/75 border border-[#3f8f5e]/60 divide-x divide-[#3f8f5e]/50"
           >
             <div className="p-3.5 sm:p-4">
-              <div className="text-[11px] font-medium text-[#dbeafe]">Master SKU</div>
+              <div className="text-[11px] font-medium text-[#d5e7db]">Master SKU</div>
               <div className="text-2xl sm:text-3xl font-bold text-white font-mono-num mt-1">
                 {stats.itemCount}
               </div>
@@ -116,16 +116,16 @@ export default async function HomePage() {
               </Link>
             </div>
             <div className="p-3.5 sm:p-4">
-              <div className="text-[11px] font-medium text-[#dbeafe]">Kontainer</div>
+              <div className="text-[11px] font-medium text-[#d5e7db]">Kontainer</div>
               <div className="text-2xl sm:text-3xl font-bold text-white font-mono-num mt-1">
                 {stats.containerCount}
               </div>
-              <span className="text-[11px] text-[#dbeafe] mt-1 inline-block">
+              <span className="text-[11px] text-[#d5e7db] mt-1 inline-block">
                 Preset aktif
               </span>
             </div>
             <div className="p-3.5 sm:p-4">
-              <div className="text-[11px] font-medium text-[#dbeafe]">Rencana</div>
+              <div className="text-[11px] font-medium text-[#d5e7db]">Rencana</div>
               <div className="text-2xl sm:text-3xl font-bold text-white font-mono-num mt-1">
                 {stats.planCount}
               </div>
@@ -152,7 +152,7 @@ export default async function HomePage() {
       <section aria-label="Alur operasional" className="grid grid-cols-1 md:grid-cols-12 gap-4">
         <Link
           href="/database"
-          className="md:col-span-4 surface-panel p-5 hover:border-[#0b63ce] transition-colors flex flex-col justify-between gap-2"
+          className="md:col-span-4 surface-panel p-5 hover:border-[#14532d] transition-colors flex flex-col justify-between gap-2"
         >
           <div>
             <div className="text-xs font-mono-num font-semibold text-[#c2410c]">01 / KATALOG</div>
@@ -161,12 +161,12 @@ export default async function HomePage() {
               Simpan dimensi fisik, berat satuan, warna 3D, serta aturan tumpuk dan rotasi tiap SKU.
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#0b63ce] underline">Buka katalog</span>
+          <span className="text-xs font-semibold text-[#14532d] underline">Buka katalog</span>
         </Link>
 
         <Link
           href="/planning"
-          className="md:col-span-4 surface-panel p-5 border-[#0b63ce]/50 bg-[#f0f7ff] hover:border-[#c2410c] transition-colors flex flex-col justify-between gap-2"
+          className="md:col-span-4 surface-panel p-5 border-[#14532d]/50 bg-[#f2f8f4] hover:border-[#c2410c] transition-colors flex flex-col justify-between gap-2"
         >
           <div>
             <div className="text-xs font-mono-num font-semibold text-[#c2410c]">02 / SOLVER 3D</div>
@@ -180,7 +180,7 @@ export default async function HomePage() {
 
         <Link
           href="/report"
-          className="md:col-span-4 surface-panel p-5 hover:border-[#0b63ce] transition-colors flex flex-col justify-between gap-2"
+          className="md:col-span-4 surface-panel p-5 hover:border-[#14532d] transition-colors flex flex-col justify-between gap-2"
         >
           <div>
             <div className="text-xs font-mono-num font-semibold text-[#c2410c]">03 / LAPANGAN</div>
@@ -189,12 +189,12 @@ export default async function HomePage() {
               Verifikasi barang termuat per zona, pantau item gagal muat, dan unduh Excel atau PDF.
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#0b63ce] underline">Buka laporan</span>
+          <span className="text-xs font-semibold text-[#14532d] underline">Buka laporan</span>
         </Link>
       </section>
 
       <section className="surface-panel overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#bdd7f0] bg-[#f0f7ff] flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-[#bdd6c5] bg-[#f2f8f4] flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-[#0f172a]">Rencana Muatan Terbaru</h2>
             <p className="text-xs text-[#475569] mt-0.5">
@@ -203,7 +203,7 @@ export default async function HomePage() {
           </div>
           <Link
             href="/planning"
-            className="min-h-[40px] px-3.5 rounded-md border border-[#0b63ce] bg-white text-sm font-medium text-[#0b63ce] hover:bg-[#0b63ce] hover:text-white flex items-center transition-colors"
+            className="min-h-[40px] px-3.5 rounded-md border border-[#14532d] bg-white text-sm font-medium text-[#14532d] hover:bg-[#14532d] hover:text-white flex items-center transition-colors"
           >
             Buka Perencanaan 3D
           </Link>
@@ -226,7 +226,7 @@ export default async function HomePage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left border-collapse">
               <thead>
-                <tr className="bg-[#f0f7ff] text-[#475569] text-xs border-b border-[#bdd7f0]">
+                <tr className="bg-[#f2f8f4] text-[#475569] text-xs border-b border-[#bdd6c5]">
                   <th className="py-3 px-3 font-semibold whitespace-nowrap">No. Rencana</th>
                   <th className="py-3 px-3 font-semibold whitespace-nowrap">Tanggal</th>
                   <th className="py-3 px-3 font-semibold whitespace-nowrap">Kontainer</th>
@@ -242,9 +242,9 @@ export default async function HomePage() {
                   return (
                     <tr
                       key={p.id}
-                      className="border-b border-[#dbeafe] last:border-b-0 hover:bg-[#f0f7ff] transition-colors"
+                      className="border-b border-[#d5e7db] last:border-b-0 hover:bg-[#f2f8f4] transition-colors"
                     >
-                      <td className="py-3 px-3 font-mono-num font-semibold text-[#0b63ce] whitespace-nowrap text-xs sm:text-sm">
+                      <td className="py-3 px-3 font-mono-num font-semibold text-[#14532d] whitespace-nowrap text-xs sm:text-sm">
                         {p.nomor_rencana}
                       </td>
                       <td className="py-3 px-3 font-mono-num text-[#475569] whitespace-nowrap text-xs sm:text-sm">
@@ -260,7 +260,7 @@ export default async function HomePage() {
                               ? "bg-[#ecfdf5] text-[#065f46] border-[#065f46]"
                               : p.status === "OPTIMIZED"
                               ? "bg-[#fff7ed] text-[#9a3412] border-[#9a3412]"
-                              : "bg-[#f0f7ff] text-[#334155] border-[#64748b]"
+                              : "bg-[#f2f8f4] text-[#334155] border-[#64748b]"
                           }`}
                         >
                           {p.status}
@@ -268,11 +268,11 @@ export default async function HomePage() {
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 rounded-full bg-[#dbeafe] overflow-hidden min-w-[56px]">
+                          <div className="flex-1 h-2 rounded-full bg-[#d5e7db] overflow-hidden min-w-[56px]">
                             <div
                               style={{ width: `${pct}%` }}
                               className={`h-full rounded-full ${
-                                pct >= 70 ? "bg-[#0b63ce]" : "bg-[#c2410c]"
+                                pct >= 70 ? "bg-[#14532d]" : "bg-[#c2410c]"
                               }`}
                             />
                           </div>
@@ -292,13 +292,13 @@ export default async function HomePage() {
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             href={`/planning?plan=${p.id}`}
-                            className="min-h-[36px] px-2.5 rounded-md bg-[#0b63ce] hover:bg-[#094ea3] text-white text-xs font-medium inline-flex items-center transition-colors"
+                            className="min-h-[36px] px-2.5 rounded-md bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-medium inline-flex items-center transition-colors"
                           >
                             3D
                           </Link>
                           <Link
                             href={`/report?plan=${p.id}`}
-                            className="min-h-[36px] px-2.5 rounded-md border border-[#0b63ce] bg-white text-[#0b63ce] hover:bg-[#ebf4fc] text-xs font-medium inline-flex items-center transition-colors"
+                            className="min-h-[36px] px-2.5 rounded-md border border-[#14532d] bg-white text-[#14532d] hover:bg-[#e7f2ea] text-xs font-medium inline-flex items-center transition-colors"
                           >
                             Laporan
                           </Link>

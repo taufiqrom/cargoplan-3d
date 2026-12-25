@@ -138,9 +138,9 @@ function ReportContent() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#bdd7f0] rounded-[10px] p-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#bdd6c5] rounded-[10px] p-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#0b63ce] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#14532d] tracking-tight">
             Laporan & Panduan Penataan Lapangan
           </h1>
           <p className="text-sm text-[#475569] mt-1">
@@ -185,7 +185,7 @@ function ReportContent() {
                     setExporting(null);
                   }
                 }}
-                className="min-h-[44px] px-4 rounded-md border border-[#0b63ce] bg-white hover:bg-[#0b63ce] hover:text-white disabled:opacity-60 text-[#0b63ce] text-sm font-medium transition-colors"
+                className="min-h-[44px] px-4 rounded-md border border-[#14532d] bg-white hover:bg-[#14532d] hover:text-white disabled:opacity-60 text-[#14532d] text-sm font-medium transition-colors"
               >
                 {exporting === "excel" ? "Menyiapkan Excel..." : "Export Excel"}
               </button>
@@ -224,13 +224,13 @@ function ReportContent() {
       )}
 
       {loading ? (
-        <div className="p-6 bg-white border border-[#bdd7f0] rounded-md text-sm text-[#4b5560]">
+        <div className="p-6 bg-white border border-[#bdd6c5] rounded-md text-sm text-[#4b5560]">
           Memuat laporan...
         </div>
       ) : !plan ? (
-        <div className="p-6 bg-white border border-[#bdd7f0] rounded-md text-sm text-[#4b5560]">
+        <div className="p-6 bg-white border border-[#bdd6c5] rounded-md text-sm text-[#4b5560]">
           Belum ada rencana muatan yang tersedia.{" "}
-          <Link href="/planning" className="text-[#0b63ce] underline font-medium">
+          <Link href="/planning" className="text-[#14532d] underline font-medium">
             Buat rencana di halaman Perencanaan 3D.
           </Link>
         </div>
@@ -242,7 +242,7 @@ function ReportContent() {
           >
             <div className="md:col-span-4 container-hero-surface text-white rounded-[10px] p-5 space-y-4">
               <div>
-                <div className="text-xs text-[#e0f2fe] font-medium">Utilisasi Volume</div>
+                <div className="text-xs text-[#dcfce7] font-medium">Utilisasi Volume</div>
                 <div className="flex items-baseline justify-between gap-2 mt-1">
                   <span className="text-3xl font-bold font-mono-num text-white">
                     {Number(plan.utilisasi_volume_pct).toFixed(2)}%
@@ -251,7 +251,7 @@ function ReportContent() {
                     {Number(plan.total_volume_termuat_m3).toFixed(3)} m3
                   </span>
                 </div>
-                <div className="h-2.5 rounded-full bg-[#084c99] overflow-hidden mt-2">
+                <div className="h-2.5 rounded-full bg-[#0b2e1a] overflow-hidden mt-2">
                   <div
                     style={{ width: `${Math.min(100, Math.max(0, Number(plan.utilisasi_volume_pct) || 0))}%` }}
                     className="h-full rounded-full bg-[#c2410c]"
@@ -259,19 +259,19 @@ function ReportContent() {
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[#e0f2fe] font-medium">Utilisasi Berat</div>
+                <div className="text-xs text-[#dcfce7] font-medium">Utilisasi Berat</div>
                 <div className="flex items-baseline justify-between gap-2 mt-1">
                   <span className="text-2xl font-bold font-mono-num text-white">
                     {Number(plan.utilisasi_berat_pct).toFixed(2)}%
                   </span>
-                  <span className="text-xs text-[#dbeafe] font-mono-num">
+                  <span className="text-xs text-[#d5e7db] font-mono-num">
                     {Number(plan.total_berat_termuat_kg).toFixed(1)} kg
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-[#084c99] overflow-hidden mt-2">
+                <div className="h-2 rounded-full bg-[#0b2e1a] overflow-hidden mt-2">
                   <div
                     style={{ width: `${Math.min(100, Math.max(0, Number(plan.utilisasi_berat_pct) || 0))}%` }}
-                    className="h-full rounded-full bg-[#dbeafe]"
+                    className="h-full rounded-full bg-[#d5e7db]"
                   />
                 </div>
               </div>
@@ -297,14 +297,14 @@ function ReportContent() {
               <div className="surface-panel p-5 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-[#475569]">Checklist Lapangan</span>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#f0f7ff] border border-[#bdd7f0] text-[#0b63ce]">
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#f2f8f4] border border-[#bdd6c5] text-[#14532d]">
                     {plan.status}
                   </span>
                 </div>
-                <div className="text-3xl font-bold font-mono-num text-[#0b63ce] mt-2">
+                <div className="text-3xl font-bold font-mono-num text-[#14532d] mt-2">
                   {checkedCount} / {placements.length}
                 </div>
-                <div className="h-2 rounded-full bg-[#dbeafe] overflow-hidden mt-2">
+                <div className="h-2 rounded-full bg-[#d5e7db] overflow-hidden mt-2">
                   <div
                     style={{
                       width: `${placements.length > 0 ? Math.round((checkedCount / placements.length) * 100) : 0}%`,
@@ -318,7 +318,7 @@ function ReportContent() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <section className="surface-panel overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-[#bdd7f0] bg-[#f0f7ff]">
+              <div className="px-5 py-3.5 border-b border-[#bdd6c5] bg-[#f2f8f4]">
                 <h2 className="text-base font-semibold text-[#0f172a]">
                   Rekap Barang Masuk (Per SKU)
                 </h2>
@@ -329,7 +329,7 @@ function ReportContent() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#f0f7ff] text-xs text-[#4b5560] border-b border-[#bdd7f0]">
+                      <tr className="bg-[#f2f8f4] text-xs text-[#4b5560] border-b border-[#bdd6c5]">
                         <th className="py-2 px-4 font-semibold">SKU</th>
                         <th className="py-2 px-4 font-semibold">Barang</th>
                         <th className="py-2 px-4 font-semibold text-right">Termuat</th>
@@ -338,7 +338,7 @@ function ReportContent() {
                     </thead>
                     <tbody>
                       {loadedDetails.map((d) => (
-                        <tr key={d.id} className="border-b border-[#dbeafe] last:border-b-0">
+                        <tr key={d.id} className="border-b border-[#d5e7db] last:border-b-0">
                           <td className="py-2.5 px-4 font-mono-num font-medium">{d.sku}</td>
                           <td className="py-2.5 px-4">{d.nama_barang}</td>
                           <td className="py-2.5 px-4 font-mono-num text-right whitespace-nowrap">
@@ -356,7 +356,7 @@ function ReportContent() {
             </section>
 
             <section className="surface-panel overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-[#bdd7f0] bg-[#f0f7ff]">
+              <div className="px-5 py-3.5 border-b border-[#bdd6c5] bg-[#f2f8f4]">
                 <h2 className="text-base font-semibold text-[#0f172a]">
                   Barang Tidak Muat & Alasan
                 </h2>
@@ -369,7 +369,7 @@ function ReportContent() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#f0f7ff] text-xs text-[#4b5560] border-b border-[#bdd7f0]">
+                      <tr className="bg-[#f2f8f4] text-xs text-[#4b5560] border-b border-[#bdd6c5]">
                         <th className="py-2 px-4 font-semibold">SKU</th>
                         <th className="py-2 px-4 font-semibold text-right">Gagal</th>
                         <th className="py-2 px-4 font-semibold">Alasan</th>
@@ -377,7 +377,7 @@ function ReportContent() {
                     </thead>
                     <tbody>
                       {unplacedDetails.map((d) => (
-                        <tr key={d.id} className="border-b border-[#dbeafe] last:border-b-0">
+                        <tr key={d.id} className="border-b border-[#d5e7db] last:border-b-0">
                           <td className="py-2.5 px-4 font-mono-num font-medium text-[#991b1b]">
                             {d.sku}
                             <div className="font-sans font-normal text-[#4b5560] text-xs">
@@ -400,7 +400,7 @@ function ReportContent() {
           </div>
 
           <section className="surface-panel overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#bdd7f0] bg-[#f0f7ff] flex flex-wrap items-center justify-between gap-3">
+            <div className="px-5 py-3.5 border-b border-[#bdd6c5] bg-[#f2f8f4] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-[#0f172a]">
                   Panduan Penataan (Urutan Muat Lapangan)
@@ -419,8 +419,8 @@ function ReportContent() {
                   onClick={() => setViewMode("step")}
                   className={`min-h-[40px] px-3.5 text-xs font-medium transition-colors ${
                     viewMode === "step"
-                      ? "bg-[#0b63ce] text-white"
-                      : "bg-white text-[#0f172a] hover:bg-[#f0f7ff]"
+                      ? "bg-[#14532d] text-white"
+                      : "bg-white text-[#0f172a] hover:bg-[#f2f8f4]"
                   }`}
                 >
                   Per Langkah
@@ -431,8 +431,8 @@ function ReportContent() {
                   onClick={() => setViewMode("group")}
                   className={`min-h-[40px] px-3.5 text-xs font-medium border-l border-[#64748b] transition-colors ${
                     viewMode === "group"
-                      ? "bg-[#0b63ce] text-white"
-                      : "bg-white text-[#0f172a] hover:bg-[#f0f7ff]"
+                      ? "bg-[#14532d] text-white"
+                      : "bg-white text-[#0f172a] hover:bg-[#f2f8f4]"
                   }`}
                 >
                   Per Grup Zona
@@ -448,7 +448,7 @@ function ReportContent() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#f0f7ff] text-xs text-[#4b5560] border-b border-[#bdd7f0]">
+                    <tr className="bg-[#f2f8f4] text-xs text-[#4b5560] border-b border-[#bdd6c5]">
                       <th className="py-2.5 px-3 font-semibold">Cek</th>
                       <th className="py-2.5 px-3 font-semibold">Langkah</th>
                       <th className="py-2.5 px-3 font-semibold">SKU / Barang</th>
@@ -462,7 +462,7 @@ function ReportContent() {
                     {placements.map((p) => (
                       <tr
                         key={p.id}
-                        className={`border-b border-[#dbeafe] last:border-b-0 ${
+                        className={`border-b border-[#d5e7db] last:border-b-0 ${
                           p.sudah_dimuat_lapangan ? "bg-[#ecfdf5]/60" : ""
                         }`}
                       >
@@ -511,7 +511,7 @@ function ReportContent() {
                         <td className="py-3 px-3 whitespace-nowrap">
                           <Link
                             href={`/planning?plan=${plan.id}&step=${p.urutan_muat}`}
-                            className="min-h-[36px] px-2.5 rounded border border-[#0b63ce] text-[#0b63ce] hover:bg-[#f0f7ff] text-xs font-medium inline-flex items-center"
+                            className="min-h-[36px] px-2.5 rounded border border-[#14532d] text-[#14532d] hover:bg-[#f2f8f4] text-xs font-medium inline-flex items-center"
                           >
                             Lihat di 3D
                           </Link>
@@ -522,11 +522,11 @@ function ReportContent() {
                 </table>
               </div>
             ) : (
-              <div className="divide-y divide-[#bdd7f0]">
+              <div className="divide-y divide-[#bdd6c5]">
                 {groupedPlacements.map(([groupLabel, rows]) => (
                   <div key={groupLabel} className="p-4 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-[#0b63ce]">{groupLabel}</h3>
+                      <h3 className="text-sm font-semibold text-[#14532d]">{groupLabel}</h3>
                       <span className="text-xs font-mono-num text-[#4b5560]">
                         {rows.filter((r) => r.sudah_dimuat_lapangan).length} / {rows.length} selesai
                       </span>
@@ -538,7 +538,7 @@ function ReportContent() {
                           className={`p-3 rounded border text-xs flex items-center justify-between gap-2 ${
                             p.sudah_dimuat_lapangan
                               ? "border-[#166534] bg-[#ecfdf5]/70"
-                              : "border-[#bdd7f0] bg-white"
+                              : "border-[#bdd6c5] bg-white"
                           }`}
                         >
                           <label className="flex items-start gap-2.5 flex-1 min-w-0">
@@ -562,7 +562,7 @@ function ReportContent() {
                           </label>
                           <Link
                             href={`/planning?plan=${plan.id}&step=${p.urutan_muat}`}
-                            className="shrink-0 min-h-[36px] px-2.5 rounded border border-[#0b63ce] text-[#0b63ce] text-xs font-medium inline-flex items-center"
+                            className="shrink-0 min-h-[36px] px-2.5 rounded border border-[#14532d] text-[#14532d] text-xs font-medium inline-flex items-center"
                           >
                             3D
                           </Link>

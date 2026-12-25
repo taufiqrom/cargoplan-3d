@@ -345,9 +345,9 @@ function PlanningContent() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#bdd7f0] rounded-[10px] p-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#bdd6c5] rounded-[10px] p-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#0b63ce] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#14532d] tracking-tight">
             Perencanaan & Visualisasi 3D
           </h1>
           <p className="text-sm text-[#475569] mt-1">
@@ -389,7 +389,7 @@ function PlanningContent() {
           {activePlan && (
             <Link
               href={`/report?plan=${activePlan.id}`}
-              className="min-h-[44px] px-4 rounded-md border border-[#0b63ce] bg-white hover:bg-[#0b63ce] hover:text-white text-[#0b63ce] text-sm font-medium flex items-center transition-colors"
+              className="min-h-[44px] px-4 rounded-md border border-[#14532d] bg-white hover:bg-[#14532d] hover:text-white text-[#14532d] text-sm font-medium flex items-center transition-colors"
             >
               Buka Laporan
             </Link>
@@ -417,8 +417,8 @@ function PlanningContent() {
           {/* Left Panel: Container + Cargo List + Run Solver */}
           <div className="lg:col-span-5 space-y-4">
             <section className="surface-panel p-5 space-y-3.5">
-              <div className="flex items-center gap-2.5 border-b border-[#dbeafe] pb-2.5">
-                <span className="px-2 py-0.5 rounded bg-[#0b63ce] text-white text-[11px] font-mono-num font-semibold">
+              <div className="flex items-center gap-2.5 border-b border-[#d5e7db] pb-2.5">
+                <span className="px-2 py-0.5 rounded bg-[#14532d] text-white text-[11px] font-mono-num font-semibold">
                   01
                 </span>
                 <h2 className="text-base font-semibold text-[#0f172a]">Kontainer</h2>
@@ -427,8 +427,8 @@ function PlanningContent() {
                 <label
                   className={`min-h-[44px] px-3 rounded-md border text-sm font-medium flex items-center justify-center gap-2 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
                     containerMode === "preset"
-                      ? "bg-[#0b63ce] border-[#0b63ce] text-white"
-                      : "bg-white border-[#64748b] text-[#0f172a] hover:bg-[#f0f7ff]"
+                      ? "bg-[#14532d] border-[#14532d] text-white"
+                      : "bg-white border-[#64748b] text-[#0f172a] hover:bg-[#f2f8f4]"
                   }`}
                 >
                   <input
@@ -443,8 +443,8 @@ function PlanningContent() {
                 <label
                   className={`min-h-[44px] px-3 rounded-md border text-sm font-medium flex items-center justify-center gap-2 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
                     containerMode === "custom"
-                      ? "bg-[#0b63ce] border-[#0b63ce] text-white"
-                      : "bg-white border-[#64748b] text-[#0f172a] hover:bg-[#f0f7ff]"
+                      ? "bg-[#14532d] border-[#14532d] text-white"
+                      : "bg-white border-[#64748b] text-[#0f172a] hover:bg-[#f2f8f4]"
                   }`}
                 >
                   <input
@@ -516,9 +516,9 @@ function PlanningContent() {
             </section>
 
             <section className="surface-panel p-5 space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dbeafe] pb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d5e7db] pb-2.5">
                 <div className="flex items-center gap-2.5">
-                  <span className="px-2 py-0.5 rounded bg-[#0b63ce] text-white text-[11px] font-mono-num font-semibold">
+                  <span className="px-2 py-0.5 rounded bg-[#14532d] text-white text-[11px] font-mono-num font-semibold">
                     02
                   </span>
                   <h2 className="text-base font-semibold text-[#0f172a]">
@@ -529,14 +529,14 @@ function PlanningContent() {
                   <a
                     href="/api/plans/template"
                     download="Template_Perencanaan_Muatan.xlsx"
-                    className="min-h-[38px] px-3 rounded-md border border-[#64748b] text-xs font-medium text-[#0f172a] hover:bg-[#f0f7ff] flex items-center transition-colors"
+                    className="min-h-[38px] px-3 rounded-md border border-[#64748b] text-xs font-medium text-[#0f172a] hover:bg-[#f2f8f4] flex items-center transition-colors"
                   >
                     Template Excel
                   </a>
                   {isAdmin && (
                     <label
                       htmlFor="upload-plan-excel"
-                      className={`min-h-[38px] px-3 rounded-md border border-[#0b63ce] text-xs font-medium text-[#0b63ce] hover:bg-[#0b63ce] hover:text-white flex items-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
+                      className={`min-h-[38px] px-3 rounded-md border border-[#14532d] text-xs font-medium text-[#14532d] hover:bg-[#14532d] hover:text-white flex items-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
                         importing ? "opacity-60 pointer-events-none" : ""
                       }`}
                     >
@@ -604,7 +604,7 @@ function PlanningContent() {
                     <button
                       type="button"
                       onClick={addLine}
-                      className="w-full min-h-[44px] rounded bg-[#0b63ce] hover:bg-[#094ea3] text-white text-xs font-medium"
+                      className="w-full min-h-[44px] rounded bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-medium"
                     >
                       Tambah
                     </button>
@@ -613,7 +613,7 @@ function PlanningContent() {
               )}
 
               {lines.length === 0 ? (
-                <div className="p-3 rounded bg-[#f0f7ff] text-xs text-[#4b5560]">
+                <div className="p-3 rounded bg-[#f2f8f4] text-xs text-[#4b5560]">
                   Daftar muatan kosong. Tambahkan barang atau upload Template_Perencanaan_Muatan.xlsx.
                 </div>
               ) : (
@@ -629,7 +629,7 @@ function PlanningContent() {
                     </thead>
                     <tbody>
                       {lines.map((l) => (
-                        <tr key={l.barang_id} className="border-b border-[#dbeafe] last:border-b-0">
+                        <tr key={l.barang_id} className="border-b border-[#d5e7db] last:border-b-0">
                           <td className="py-2 pr-2 text-[#14191d]">
                             <span className="inline-flex items-center gap-1.5 font-mono-num font-medium">
                               <span
@@ -675,17 +675,17 @@ function PlanningContent() {
                   onChange={(e) => setPlanNote(e.target.value)}
                   disabled={!isAdmin}
                   placeholder="Contoh: Pengiriman cabang Surabaya"
-                  className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm disabled:bg-[#f0f7ff]"
+                  className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm disabled:bg-[#f2f8f4]"
                 />
               </div>
 
-              <div className="pt-3 border-t border-[#dbeafe] space-y-3">
+              <div className="pt-3 border-t border-[#d5e7db] space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <label
                     className={`min-h-[44px] px-3 rounded-md border font-medium flex items-center justify-center gap-2 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
                       solverMode === "fast"
                         ? "bg-[#fff7ed] border-[#c2410c] text-[#9a3412]"
-                        : "bg-white border-[#bdd7f0] text-[#334155] hover:bg-[#f0f7ff]"
+                        : "bg-white border-[#bdd6c5] text-[#334155] hover:bg-[#f2f8f4]"
                     }`}
                   >
                     <input
@@ -701,7 +701,7 @@ function PlanningContent() {
                     className={`min-h-[44px] px-3 rounded-md border font-medium flex items-center justify-center gap-2 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
                       solverMode === "max"
                         ? "bg-[#fff7ed] border-[#c2410c] text-[#9a3412]"
-                        : "bg-white border-[#bdd7f0] text-[#334155] hover:bg-[#f0f7ff]"
+                        : "bg-white border-[#bdd6c5] text-[#334155] hover:bg-[#f2f8f4]"
                     }`}
                   >
                     <input
@@ -743,17 +743,17 @@ function PlanningContent() {
                   <h2 className="text-base font-semibold text-white">
                     Visualisasi Kontainer 3D
                   </h2>
-                  <p className="text-xs text-[#e0f2fe]">{activeContainerDims.label}</p>
+                  <p className="text-xs text-[#dcfce7]">{activeContainerDims.label}</p>
                 </div>
                 {activePlan && (
                   <div className="flex flex-wrap gap-3 text-xs font-mono-num">
-                    <span className="px-2.5 py-1 rounded bg-[#084c99]/70 border border-[#60a5fa] text-white">
+                    <span className="px-2.5 py-1 rounded bg-[#0b2e1a]/70 border border-[#3f8f5e] text-white">
                       Vol: <strong className="text-[#fde68a]">{Number(activePlan.utilisasi_volume_pct).toFixed(2)}%</strong>
                     </span>
-                    <span className="px-2.5 py-1 rounded bg-[#084c99]/70 border border-[#60a5fa] text-white">
+                    <span className="px-2.5 py-1 rounded bg-[#0b2e1a]/70 border border-[#3f8f5e] text-white">
                       Berat: <strong>{Number(activePlan.utilisasi_berat_pct).toFixed(2)}%</strong>
                     </span>
-                    <span className="px-2.5 py-1 rounded bg-[#084c99]/70 border border-[#60a5fa] text-white">
+                    <span className="px-2.5 py-1 rounded bg-[#0b2e1a]/70 border border-[#3f8f5e] text-white">
                       Muat: <strong>{activePlan.total_unit_termuat}</strong> / Gagal:{" "}
                       <strong>{activePlan.total_unit_tidak_muat}</strong>
                     </span>
@@ -771,9 +771,9 @@ function PlanningContent() {
               />
 
               {placements.length > 0 ? (
-                <div className="space-y-3 pt-3 border-t border-[#bdd7f0]">
+                <div className="space-y-3 pt-3 border-t border-[#bdd6c5]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-sm font-semibold text-[#0b63ce] font-mono-num">
+                    <div className="text-sm font-semibold text-[#14532d] font-mono-num">
                       Urutan Muat: {visibleStep} / {placements.length}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -784,7 +784,7 @@ function PlanningContent() {
                           setFocusOrder(null);
                           setVisibleStep((s) => Math.max(0, s - 1));
                         }}
-                        className="min-h-[40px] px-3 rounded-md border border-[#64748b] bg-white hover:bg-[#f0f7ff] text-xs font-medium text-[#0f172a] transition-colors"
+                        className="min-h-[40px] px-3 rounded-md border border-[#64748b] bg-white hover:bg-[#f2f8f4] text-xs font-medium text-[#0f172a] transition-colors"
                       >
                         Sebelumnya
                       </button>
@@ -797,7 +797,7 @@ function PlanningContent() {
                           setFocusOrder(null);
                           setPlaying((p) => !p);
                         }}
-                        className="min-h-[40px] px-4 rounded-md bg-[#0b63ce] hover:bg-[#094ea3] text-white text-xs font-semibold transition-colors"
+                        className="min-h-[40px] px-4 rounded-md bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-semibold transition-colors"
                       >
                         {playing ? "Jeda" : "Putar"}
                       </button>
@@ -808,7 +808,7 @@ function PlanningContent() {
                           setFocusOrder(null);
                           setVisibleStep((s) => Math.min(placements.length, s + 1));
                         }}
-                        className="min-h-[40px] px-3 rounded-md border border-[#64748b] bg-white hover:bg-[#f0f7ff] text-xs font-medium text-[#0f172a] transition-colors"
+                        className="min-h-[40px] px-3 rounded-md border border-[#64748b] bg-white hover:bg-[#f2f8f4] text-xs font-medium text-[#0f172a] transition-colors"
                       >
                         Berikutnya
                       </button>
@@ -819,7 +819,7 @@ function PlanningContent() {
                           setFocusOrder(null);
                           setVisibleStep(placements.length);
                         }}
-                        className="min-h-[40px] px-3 rounded-md border border-[#64748b] bg-white hover:bg-[#f0f7ff] text-xs font-medium text-[#0f172a] transition-colors"
+                        className="min-h-[40px] px-3 rounded-md border border-[#64748b] bg-white hover:bg-[#f2f8f4] text-xs font-medium text-[#0f172a] transition-colors"
                       >
                         Tampilkan Semua
                       </button>

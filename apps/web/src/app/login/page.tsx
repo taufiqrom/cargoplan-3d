@@ -43,13 +43,13 @@ export default function LoginPage() {
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Masuk ke CargoPlan 3D
             </h1>
-            <p className="text-sm text-[#e0f2fe] mt-2.5 leading-relaxed">
+            <p className="text-sm text-[#dcfce7] mt-2.5 leading-relaxed">
               Perencanaan kapasitas kontainer, optimasi 3D berbasis millimeter integer,
               serta panduan urutan muat untuk tim gudang.
             </p>
           </div>
 
-          <div className="rounded-lg bg-[#084c99]/75 border border-[#60a5fa]/60 p-4">
+          <div className="rounded-lg bg-[#0b2e1a]/75 border border-[#3f8f5e]/60 p-4">
             <svg
               aria-hidden="true"
               viewBox="0 0 320 160"
@@ -57,12 +57,12 @@ export default function LoginPage() {
               fill="none"
             >
               {/* Isometric shipping container wireframe */}
-              <polygon points="30,45 190,15 290,45 130,75" stroke="#93c5fd" strokeWidth="1.2" strokeDasharray="4 3" />
-              <polygon points="30,105 190,75 290,105 130,135" fill="#0b63ce" stroke="#e0f2fe" strokeWidth="1.5" />
-              <line x1="30" y1="45" x2="30" y2="105" stroke="#e0f2fe" strokeWidth="1.5" />
-              <line x1="190" y1="15" x2="190" y2="75" stroke="#93c5fd" strokeWidth="1.2" strokeDasharray="4 3" />
-              <line x1="290" y1="45" x2="290" y2="105" stroke="#e0f2fe" strokeWidth="1.5" />
-              <line x1="130" y1="75" x2="130" y2="135" stroke="#e0f2fe" strokeWidth="1.5" />
+              <polygon points="30,45 190,15 290,45 130,75" stroke="#86efac" strokeWidth="1.2" strokeDasharray="4 3" />
+              <polygon points="30,105 190,75 290,105 130,135" fill="#14532d" stroke="#dcfce7" strokeWidth="1.5" />
+              <line x1="30" y1="45" x2="30" y2="105" stroke="#dcfce7" strokeWidth="1.5" />
+              <line x1="190" y1="15" x2="190" y2="75" stroke="#86efac" strokeWidth="1.2" strokeDasharray="4 3" />
+              <line x1="290" y1="45" x2="290" y2="105" stroke="#dcfce7" strokeWidth="1.5" />
+              <line x1="130" y1="75" x2="130" y2="135" stroke="#dcfce7" strokeWidth="1.5" />
               {/* Stacked cargo box A (accent orange) */}
               <polygon points="62,72 118,62 150,72 94,82" fill="#fb923c" stroke="#7c2d12" strokeWidth="1" />
               <polygon points="62,72 94,82 94,114 62,104" fill="#ea580c" stroke="#7c2d12" strokeWidth="1" />
@@ -82,7 +82,7 @@ export default function LoginPage() {
             </svg>
           </div>
 
-          <ul className="space-y-2 text-xs text-[#e0f2fe] border-t border-[#60a5fa]/50 pt-4">
+          <ul className="space-y-2 text-xs text-[#dcfce7] border-t border-[#3f8f5e]/50 pt-4">
             <li className="flex items-start gap-2">
               <span className="font-mono-num text-[#fde68a] font-semibold">01</span>
               <span>Admin mengelola katalog SKU, mengimpor Excel, dan menjalankan optimasi solver Rust.</span>
@@ -122,7 +122,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Masukkan username"
-                className="w-full min-h-[44px] px-3.5 rounded-md border border-[#64748b] bg-white text-[#0f172a] text-sm placeholder:text-[#64748b] transition-colors focus:border-[#0b63ce]"
+                className="w-full min-h-[44px] px-3.5 rounded-md border border-[#64748b] bg-white text-[#0f172a] text-sm placeholder:text-[#64748b] transition-colors focus:border-[#14532d]"
               />
             </div>
 
@@ -139,12 +139,12 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan password"
-                  className="w-full min-h-[44px] pl-3.5 pr-24 rounded-md border border-[#64748b] bg-white text-[#0f172a] text-sm placeholder:text-[#64748b] transition-colors focus:border-[#0b63ce]"
+                  className="w-full min-h-[44px] pl-3.5 pr-24 rounded-md border border-[#64748b] bg-white text-[#0f172a] text-sm placeholder:text-[#64748b] transition-colors focus:border-[#14532d]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-1.5 min-h-[34px] px-2.5 rounded text-xs font-medium text-[#0b63ce] hover:bg-[#ebf4fc] transition-colors"
+                  className="absolute right-1.5 min-h-[34px] px-2.5 rounded text-xs font-medium text-[#14532d] hover:bg-[#e7f2ea] transition-colors"
                 >
                   {showPassword ? "Sembunyikan" : "Lihat"}
                 </button>

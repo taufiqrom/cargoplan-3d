@@ -47,7 +47,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
             href="/"
             className="flex items-center gap-3 font-semibold tracking-tight text-base whitespace-nowrap min-h-[44px] pr-2"
           >
-            <span className="w-9 h-9 rounded-md bg-[#094ea3] border border-[#60a5fa] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-md bg-[#0f3d22] border border-[#3f8f5e] flex items-center justify-center shrink-0">
               <svg
                 aria-hidden="true"
                 width="22"
@@ -63,7 +63,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
             </span>
             <span className="flex flex-col leading-none">
               <span className="text-[15px] font-bold tracking-tight text-white">CargoPlan 3D</span>
-              <span className="text-[10px] font-mono-num text-[#e0f2fe] mt-0.5 tracking-wide">
+              <span className="text-[10px] font-mono-num text-[#dcfce7] mt-0.5 tracking-wide">
                 CONTAINER LOAD
               </span>
             </span>
@@ -80,8 +80,8 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                   aria-current={active ? "page" : undefined}
                   className={`px-3.5 min-h-[44px] rounded-t-md flex items-center text-sm font-medium border-b-2 transition-colors ${
                     active
-                      ? "bg-[#094ea3] border-[#fde68a] text-white"
-                      : "border-transparent text-[#e0f2fe] hover:text-white hover:bg-[#094ea3]/65"
+                      ? "bg-[#0f3d22] border-[#fde68a] text-white"
+                      : "border-transparent text-[#dcfce7] hover:text-white hover:bg-[#0f3d22]/65"
                   }`}
                 >
                   {item.label}
@@ -94,7 +94,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
         <div className="hidden md:flex items-center gap-3 text-sm">
           {user ? (
             <>
-              <div className="text-right leading-tight pr-2 border-r border-[#60a5fa]">
+              <div className="text-right leading-tight pr-2 border-r border-[#3f8f5e]">
                 <div className="font-semibold text-white">{user.displayName}</div>
                 <div className="text-xs text-[#fde68a] font-medium">
                   {user.role === "ADMIN" ? "Admin" : "Operator Gudang"}
@@ -104,7 +104,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                 type="button"
                 onClick={handleLogout}
                 disabled={busy}
-                className="min-h-[44px] px-4 rounded-md border border-[#93c5fd] bg-[#094ea3] text-white hover:bg-[#084c99] active:bg-[#073b78] disabled:opacity-60 text-sm font-medium transition-colors"
+                className="min-h-[44px] px-4 rounded-md border border-[#6eb889] bg-[#0f3d22] text-white hover:bg-[#0b2e1a] active:bg-[#082414] disabled:opacity-60 text-sm font-medium transition-colors"
               >
                 Keluar
               </button>
@@ -124,7 +124,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
-          className="md:hidden min-h-[44px] px-3.5 rounded-md border border-[#93c5fd] bg-[#094ea3] text-white text-sm font-medium hover:bg-[#084c99] transition-colors"
+          className="md:hidden min-h-[44px] px-3.5 rounded-md border border-[#6eb889] bg-[#0f3d22] text-white text-sm font-medium hover:bg-[#0b2e1a] transition-colors"
         >
           {menuOpen ? "Tutup" : "Menu"}
         </button>
@@ -134,7 +134,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
         <nav
           id="mobile-nav"
           aria-label="Navigasi seluler"
-          className="md:hidden bg-[#094ea3] border-t border-[#60a5fa]/50 px-4 py-3 space-y-1.5"
+          className="md:hidden bg-[#0f3d22] border-t border-[#3f8f5e]/50 px-4 py-3 space-y-1.5"
         >
           {NAV_ITEMS.map((item) => {
             const active =
@@ -148,17 +148,17 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                 className={`block px-3.5 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors ${
                   active
                     ? "bg-[#c2410c] text-white"
-                    : "text-[#e0f2fe] hover:bg-[#084c99]"
+                    : "text-[#dcfce7] hover:bg-[#0b2e1a]"
                 }`}
               >
                 {item.label}
               </Link>
             );
           })}
-          <div className="pt-2.5 mt-2 border-t border-[#60a5fa]/50">
+          <div className="pt-2.5 mt-2 border-t border-[#3f8f5e]/50">
             {user ? (
               <div className="flex items-center justify-between gap-3 pt-1">
-                <div className="text-sm text-[#e0f2fe]">
+                <div className="text-sm text-[#dcfce7]">
                   <div className="font-semibold text-white">{user.displayName}</div>
                   <div className="text-xs text-[#fde68a]">
                     {user.role === "ADMIN" ? "Admin" : "Operator Gudang"}
@@ -168,7 +168,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                   type="button"
                   onClick={handleLogout}
                   disabled={busy}
-                  className="min-h-[44px] px-4 rounded-md border border-[#93c5fd] text-white text-sm font-medium hover:bg-[#084c99]"
+                  className="min-h-[44px] px-4 rounded-md border border-[#6eb889] text-white text-sm font-medium hover:bg-[#0b2e1a]"
                 >
                   Keluar
                 </button>

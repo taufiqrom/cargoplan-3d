@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #ebf4fc;
+  --bg-canvas: #eef5f0;
   --bg-surface: #ffffff;
-  --bg-muted: #f0f7ff;
+  --bg-muted: #f2f8f4;
   --ink-primary: #0f172a;
   --ink-secondary: #475569;
-  --border-subtle: #bdd7f0;
+  --border-subtle: #bdd6c5;
   --border-control: #64748b;
-  --navy: #0b63ce;
-  --navy-mid: #094ea3;
-  --navy-hover: #084c99;
+  --navy: #14532d;
+  --navy-mid: #0f3d22;
+  --navy-hover: #0b2e1a;
   --accent: #c2410c;
   --accent-hover: #9a3412;
   --ok-ink: #065f46;
@@ -63,24 +63,24 @@
 
 /* Corrugated intermodal container steel rib motif (identity texture). */
 .container-rib-bar {
-  background-color: #0b63ce;
+  background-color: #14532d;
   background-image: repeating-linear-gradient(
     90deg,
-    #0b63ce 0px,
-    #0b63ce 22px,
-    #1370de 22px,
-    #1370de 27px
+    #14532d 0px,
+    #14532d 22px,
+    #1a6638 22px,
+    #1a6638 27px
   );
 }
 
 .container-hero-surface {
-  background-color: #0b63ce;
+  background-color: #14532d;
   background-image:
-    linear-gradient(125deg, rgba(11, 99, 206, 0.96) 0%, rgba(9, 78, 163, 0.92) 100%),
+    linear-gradient(125deg, rgba(20, 83, 45, 0.96) 0%, rgba(11, 46, 26, 0.93) 100%),
     repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.08) 0px,
-      rgba(255, 255, 255, 0.08) 3px,
+      rgba(255, 255, 255, 0.06) 0px,
+      rgba(255, 255, 255, 0.06) 3px,
       transparent 3px,
       transparent 28px
     );
@@ -94,14 +94,14 @@
 
 .surface-elevated {
   background-color: var(--bg-surface);
-  border: 1px solid #9cc3e8;
+  border: 1px solid #9bc2a8;
   border-radius: 10px;
-  box-shadow: 0 10px 28px -12px rgba(11, 99, 206, 0.22), 0 2px 6px -2px rgba(11, 99, 206, 0.12);
+  box-shadow: 0 10px 28px -12px rgba(20, 83, 45, 0.22), 0 2px 6px -2px rgba(20, 83, 45, 0.12);
 }
 
 .hero-elevated {
   border-radius: 12px;
-  box-shadow: 0 14px 32px -14px rgba(11, 99, 206, 0.42), 0 4px 10px -4px rgba(11, 99, 206, 0.22);
+  box-shadow: 0 14px 32px -14px rgba(11, 46, 26, 0.42), 0 4px 10px -4px rgba(11, 46, 26, 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {

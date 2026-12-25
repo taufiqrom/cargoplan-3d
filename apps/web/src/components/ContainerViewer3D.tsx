@@ -70,7 +70,7 @@ export function ContainerViewer3D({
     const height = host.clientHeight || 420;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#e0effc");
+    scene.background = new THREE.Color("#e5f0e8");
 
     const L = Math.max(container.lengthCm, 50);
     const W = Math.max(container.widthCm, 50);
@@ -388,7 +388,7 @@ export function ContainerViewer3D({
         />
 
         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none max-w-[72%]">
-          <span className="px-2.5 py-1 rounded-md bg-[#0b63ce] text-white text-xs font-mono-num font-semibold">
+          <span className="px-2.5 py-1 rounded-md bg-[#14532d] text-white text-xs font-mono-num font-semibold">
             {container.lengthCm} x {container.widthCm} x {container.heightCm} cm
           </span>
           <span className="px-2.5 py-1 rounded-md bg-white/95 border border-[#64748b] text-[#0f172a] text-xs font-medium">
@@ -421,21 +421,21 @@ export function ContainerViewer3D({
           <div
             role="status"
             style={{ left: tooltip.x, top: tooltip.y }}
-            className="absolute z-10 pointer-events-none w-[228px] rounded-md bg-[#0b63ce] text-white p-3 text-xs space-y-1 border border-[#60a5fa]"
+            className="absolute z-10 pointer-events-none w-[228px] rounded-md bg-[#14532d] text-white p-3 text-xs space-y-1 border border-[#3f8f5e]"
           >
             <div className="font-semibold text-[#fde68a]">
               #{tooltip.placement.urutan_muat} {tooltip.placement.sku}
             </div>
-            <div className="text-[#e0f2fe] truncate">{tooltip.placement.nama_barang}</div>
+            <div className="text-[#dcfce7] truncate">{tooltip.placement.nama_barang}</div>
             <div className="font-mono-num text-white">
               Posisi: ({tooltip.placement.posisi_x_cm}, {tooltip.placement.posisi_y_cm},{" "}
               {tooltip.placement.posisi_z_cm}) cm
             </div>
-            <div className="font-mono-num text-[#dbeafe]">
+            <div className="font-mono-num text-[#d5e7db]">
               Ukuran: {tooltip.placement.dimensi_l_cm} x {tooltip.placement.dimensi_w_cm} x{" "}
               {tooltip.placement.dimensi_h_cm} cm
             </div>
-            <div className="text-[#dbeafe]">
+            <div className="text-[#d5e7db]">
               {tooltip.placement.sisi_posisi ?? "-"} / {tooltip.placement.zona_kedalaman ?? "-"}
             </div>
           </div>
@@ -443,9 +443,9 @@ export function ContainerViewer3D({
       </div>
 
       {activeSelected && (
-        <div className="p-3.5 rounded-md border border-[#0b63ce] bg-[#f0f7ff] text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="p-3.5 rounded-md border border-[#14532d] bg-[#f2f8f4] text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="font-semibold text-[#0b63ce]">
+            <span className="font-semibold text-[#14532d]">
               Langkah #{activeSelected.urutan_muat}: {activeSelected.sku}
             </span>{" "}
             <span className="text-[#475569]">({activeSelected.nama_barang})</span>
