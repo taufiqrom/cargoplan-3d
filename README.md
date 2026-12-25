@@ -4,6 +4,8 @@ Aplikasi perencanaan, optimasi 3D bin packing, dan panduan penataan muatan konta
 
 ## Struktur Monorepo
 
+- `docs/MANUAL_GUIDE.md`: Panduan penggunaan lengkap untuk Admin & Operator Gudang.
+- `docs/MANUAL_START.md`: Panduan instalasi, start/stop harian (Windows & Linux), dan akses jaringan LAN.
 - `docs/ARSITEKTUR.md`: Panduan arsitektur sistem dan stack.
 - `docs/schema_postgresql.sql`: Skema database PostgreSQL 19 (native `uuidv7()`).
 - `db/install_all.sql`: Skrip instalasi database **1 kali jalan** (gabungan skema inti, tabel RBAC, 12 preset kontainer & trucking, contoh barang, dan view; aman dijalankan ulang).

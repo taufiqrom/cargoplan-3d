@@ -24,9 +24,18 @@ function buildCsp(isDev: boolean): string {
   return directives.join("; ");
 }
 
+const allowedDevOrigins = [
+  "127.0.0.1",
+  ...(process.env.ALLOWED_DEV_ORIGINS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  allowedDevOrigins,
   async headers() {
     const isDev = process.env.NODE_ENV !== "production";
     const headers = [
