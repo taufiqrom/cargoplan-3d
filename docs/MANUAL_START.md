@@ -261,3 +261,45 @@ Untuk menjalankan seluruh stack lewat Docker (`docker compose up --build`), hent
 | `cargo` atau `psql` tidak dikenali di terminal | Terminal dibuka sebelum instalasi atau update `PATH` | Tutup lalu buka terminal baru |
 | `eval() is not supported` atau error Trusted Types saat `npm run dev` | Kebijakan CSP produksi aktif di mode dev | Pastikan memakai `next.config.ts` terbaru (Trusted Types report-only di dev, enforce di produksi) lalu hard refresh `Ctrl + Shift + R` |
 | Upload Excel Master / Rencana ditolak | Nama sheet salah, ukuran > 5 MB, atau `nama_barang` belum ada di Master | Gunakan template terbaru dari tombol **Download Template Excel** (`Master_Barang` untuk master, `Rencana_Muatan` untuk perencanaan) |
+
+## 9. Akses dari Jaringan Lokal (LAN / Wi-Fi)
+
+Script `npm run dev` dan `npm run start` di `apps/web/package.json` sudah di-bind ke `0.0.0.0:3000`, sehingga dapat diakses dari perangkat lain (PC/tablet/HP) dalam satu jaringan. Untuk penggunaan harian antar perangkat, disarankan memakai mode produksi:
+
+```bash
+cd apps/web
+npm run build
+npm run start
+```
+
+### Buka Firewall Hanya untuk Port `3000`
+
+Jangan membuka port `5432` (PostgreSQL) maupun `8081` (Solver Rust) ke jaringan; keduanya cukup diakses secara internal oleh web app melalui `localhost`.
+
+**Windows (PowerShell Run as Administrator):**
+
+```powershell
+# Cek IP lokal komputer server
+Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object InterfaceAlias, IPAddress
+
+# Izinkan akses TCP 3000 hanya pada jaringan Private (kantor/rumah)
+New-NetFirewallRule -DisplayName "CargoPlan 3D Web (Port 3000)" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+```
+
+**Linux (Bash):**
+
+```bash
+# Cek IP lokal server
+hostname -I
+
+# Izinkan akses TCP 3000 (ufw)
+sudo ufw allow 3000/tcp
+```
+
+Akses dari perangkat lain di jaringan yang sama melalui browser:
+
+```text
+http://<IP_SERVER>:3000
+```
+
+Pastikan `AUTH_COOKIE_SECURE=false` di `apps/web/.env.local` selama masih memakai `http://` di jaringan lokal (set `true` hanya setelah memakai HTTPS/reverse proxy).
