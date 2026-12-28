@@ -204,12 +204,12 @@ export default function DatabasePage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#bdd6c5] rounded-[10px] p-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#e0e0e0] p-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#14532d] tracking-tight">
+          <h1 className="text-2xl font-normal text-[#161616] tracking-tight">
             Master Database Barang
           </h1>
-          <p className="text-sm text-[#475569] mt-1">
+          <p className="text-sm text-[#525252] mt-1">
             Kelola dimensi fisik, berat, warna 3D, serta aturan tumpuk dan rotasi setiap SKU.
           </p>
         </div>
@@ -218,7 +218,7 @@ export default function DatabasePage() {
           <a
             href="/api/items/template"
             download="Template_Master_Barang.xlsx"
-            className="min-h-[44px] px-4 rounded-md border border-[#64748b] bg-white hover:bg-[#f2f8f4] text-[#0f172a] text-sm font-medium flex items-center transition-colors"
+            className="min-h-[44px] px-4 border border-[#8d8d8d] bg-white hover:bg-[#f4f4f4] text-[#161616] text-sm font-medium flex items-center transition-colors"
           >
             Download Template Excel
           </a>
@@ -227,7 +227,7 @@ export default function DatabasePage() {
             <>
               <label
                 htmlFor="import-master-excel"
-                className={`min-h-[44px] px-4 rounded-md border border-[#14532d] bg-white hover:bg-[#14532d] hover:text-white text-[#14532d] text-sm font-medium flex items-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
+                className={`min-h-[44px] px-4 border border-[#161616] bg-white hover:bg-[#161616] hover:text-white text-[#161616] text-sm font-medium flex items-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
                   uploading ? "opacity-60 pointer-events-none" : ""
                 }`}
               >
@@ -244,7 +244,7 @@ export default function DatabasePage() {
               <button
                 type="button"
                 onClick={openCreate}
-                className="min-h-[44px] px-5 rounded-md bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] text-white text-sm font-semibold transition-colors"
+                className="min-h-[44px] px-5 bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] text-white text-sm font-medium transition-colors"
               >
                 Tambah Barang
               </button>
@@ -254,25 +254,25 @@ export default function DatabasePage() {
       </div>
 
       {!isAdmin && (
-        <div className="p-3.5 rounded-lg border border-[#64748b] bg-[#f2f8f4] text-sm text-[#334155]">
+        <div className="p-3.5 border border-[#8d8d8d] bg-[#f4f4f4] text-sm text-[#161616]">
           Mode baca saja. Masuk sebagai Admin untuk menambah, mengubah, atau mengimpor data
           master barang.
         </div>
       )}
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-lg border border-[#991b1b] bg-[#fef2f2] text-[#991b1b] text-sm font-medium">
+        <div role="alert" className="p-3.5 border border-[#a2191f] bg-[#fff1f1] text-[#a2191f] text-sm font-medium">
           {error}
         </div>
       )}
       {feedback && (
-        <div role="status" className="p-3.5 rounded-lg border border-[#065f46] bg-[#ecfdf5] text-[#065f46] text-sm font-medium">
+        <div role="status" className="p-3.5 border border-[#0e6027] bg-[#defbe6] text-[#0e6027] text-sm font-medium">
           {feedback}
         </div>
       )}
 
       <div className="surface-panel overflow-hidden">
-        <div className="p-4 border-b border-[#bdd6c5] bg-[#f2f8f4] flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 border-b border-[#e0e0e0] bg-[#f4f4f4] flex flex-wrap items-center justify-between gap-3">
           <div className="w-full sm:w-80">
             <label htmlFor="search-sku" className="sr-only">
               Cari SKU atau nama barang
@@ -283,18 +283,18 @@ export default function DatabasePage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari SKU atau nama barang"
-              className="w-full min-h-[44px] px-3.5 rounded-md border border-[#64748b] text-sm text-[#0f172a] bg-white focus:border-[#14532d]"
+              className="w-full min-h-[44px] px-3.5 border-0 border-b border-[#8d8d8d] text-sm text-[#161616] bg-white focus:border-[#c2410c]"
             />
           </div>
-          <div className="text-xs font-medium text-[#334155] font-mono-num px-3 py-1.5 rounded-md bg-white border border-[#bdd6c5]">
+          <div className="text-xs font-medium text-[#161616] font-mono-num px-3 py-1.5 bg-white border border-[#e0e0e0]">
             {loading ? "Memuat..." : `${items.length} SKU ditampilkan`}
           </div>
         </div>
 
         {loading ? (
-          <div className="p-8 text-sm text-[#475569]">Memuat katalog master barang...</div>
+          <div className="p-8 text-sm text-[#525252]">Memuat katalog master barang...</div>
         ) : items.length === 0 ? (
-          <div className="p-8 text-sm text-[#475569]">
+          <div className="p-8 text-sm text-[#525252]">
             {search.trim()
               ? `Tidak ada barang yang cocok dengan pencarian "${search.trim()}".`
               : "Belum ada data master barang. Tambahkan manual atau upload Template_Master_Barang.xlsx."}
@@ -303,7 +303,7 @@ export default function DatabasePage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left border-collapse">
               <thead>
-                <tr className="bg-[#f2f8f4] text-[#475569] text-xs border-b border-[#bdd6c5]">
+                <tr className="bg-[#f4f4f4] text-[#525252] text-xs border-b border-[#161616]">
                   <th className="py-3 px-4 font-semibold">SKU</th>
                   <th className="py-3 px-4 font-semibold">Nama Barang</th>
                   <th className="py-3 px-4 font-semibold">Dimensi P x L x T (cm)</th>
@@ -317,49 +317,49 @@ export default function DatabasePage() {
                 {items.map((item) => (
                   <tr
                     key={item.id}
-                    className="border-b border-[#d5e7db] last:border-b-0 hover:bg-[#f2f8f4] transition-colors"
+                    className="border-b border-[#e0e0e0] last:border-b-0 hover:bg-[#f4f4f4] transition-colors"
                   >
-                    <td className="py-3.5 px-4 font-mono-num font-semibold text-[#14532d] whitespace-nowrap">
+                    <td className="py-3.5 px-4 font-mono-num font-semibold text-[#161616] whitespace-nowrap">
                       <span className="inline-flex items-center gap-2.5">
                         <span
                           aria-hidden="true"
                           style={{ backgroundColor: item.warna_hex }}
-                          className="w-3.5 h-3.5 rounded-[3px] border border-[#0f172a]/50 shrink-0"
+                          className="w-3.5 h-3.5 rounded-[2px] border border-[#161616]/60 shrink-0"
                         />
                         {item.sku}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-[#0f172a] font-medium">{item.nama_barang}</td>
-                    <td className="py-3.5 px-4 font-mono-num text-[#334155] whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-[#161616] font-medium">{item.nama_barang}</td>
+                    <td className="py-3.5 px-4 font-mono-num text-[#525252] whitespace-nowrap">
                       {item.panjang_cm} x {item.lebar_cm} x {item.tinggi_cm}
                     </td>
-                    <td className="py-3.5 px-4 font-mono-num text-right text-[#475569]">
+                    <td className="py-3.5 px-4 font-mono-num text-right text-[#525252]">
                       {Number(item.volume_m3).toFixed(4)}
                     </td>
-                    <td className="py-3.5 px-4 font-mono-num text-right font-medium text-[#0f172a]">
+                    <td className="py-3.5 px-4 font-mono-num text-right font-medium text-[#161616]">
                       {Number(item.berat_kg).toFixed(2)}
                     </td>
                     <td className="py-3.5 px-4 text-xs">
                       <div className="flex flex-wrap gap-1.5">
                         <span
-                          className={`px-2 py-0.5 rounded border font-medium ${
+                          className={`px-2 py-0.5 border font-medium ${
                             item.boleh_ditumpuk
-                              ? "bg-[#ecfdf5] text-[#065f46] border-[#a7f3d0]"
-                              : "bg-[#fff7ed] text-[#9a3412] border-[#fed7aa]"
+                              ? "bg-[#defbe6] text-[#0e6027] border-[#0e6027]"
+                              : "bg-[#fff7ed] text-[#9a3412] border-[#9a3412]"
                           }`}
                         >
                           {item.boleh_ditumpuk ? "Boleh tumpuk" : "Jangan tumpuk"}
                         </span>
-                        <span className="px-2 py-0.5 rounded border border-[#bdd6c5] bg-white text-[#334155] font-medium">
+                        <span className="px-2 py-0.5 border border-[#e0e0e0] bg-[#f4f4f4] text-[#161616] font-medium">
                           {item.boleh_rotasi ? "Rotasi 3D" : "Tetap"}
                         </span>
                         {item.is_fragile && (
-                          <span className="px-2 py-0.5 rounded border border-[#991b1b] bg-[#fef2f2] text-[#991b1b] font-semibold">
+                          <span className="px-2 py-0.5 border border-[#a2191f] bg-[#fff1f1] text-[#a2191f] font-semibold">
                             Rapuh
                           </span>
                         )}
                         {item.maks_beban_tumpuk_kg > 0 && (
-                          <span className="px-2 py-0.5 rounded border border-[#bdd6c5] bg-[#f2f8f4] text-[#334155] font-mono-num">
+                          <span className="px-2 py-0.5 border border-[#e0e0e0] bg-white text-[#525252] font-mono-num">
                             Maks {item.maks_beban_tumpuk_kg} kg
                           </span>
                         )}
@@ -371,14 +371,14 @@ export default function DatabasePage() {
                           <button
                             type="button"
                             onClick={() => openEdit(item)}
-                            className="min-h-[40px] px-3 rounded-md border border-[#64748b] bg-white text-[#0f172a] hover:bg-[#e7f2ea] text-xs font-medium transition-colors"
+                            className="min-h-[40px] px-3 border border-[#161616] bg-white text-[#161616] hover:bg-[#f4f4f4] text-xs font-medium transition-colors"
                           >
                             Ubah
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleDelete(item)}
-                            className="min-h-[40px] px-3 rounded-md border border-[#991b1b] bg-white text-[#991b1b] hover:bg-[#fef2f2] text-xs font-medium transition-colors"
+                            className="min-h-[40px] px-3 border border-[#a2191f] bg-white text-[#a2191f] hover:bg-[#fff1f1] text-xs font-medium transition-colors"
                           >
                             Hapus
                           </button>
@@ -398,17 +398,17 @@ export default function DatabasePage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="item-modal-title"
-          className="fixed inset-0 z-50 bg-[#14532d]/65 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#161616]/65 flex items-center justify-center p-4"
         >
           <div className="surface-elevated w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#bdd6c5]">
-              <h2 id="item-modal-title" className="text-lg font-bold text-[#14532d]">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#e0e0e0]">
+              <h2 id="item-modal-title" className="text-lg font-semibold text-[#161616]">
                 {editingId ? "Ubah Barang" : "Tambah Barang Baru"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="min-h-[40px] px-3.5 rounded-md border border-[#64748b] text-sm font-medium text-[#0f172a] hover:bg-[#f2f8f4] transition-colors"
+                className="min-h-[40px] px-3.5 border border-[#8d8d8d] text-sm font-medium text-[#161616] hover:bg-[#f4f4f4] transition-colors"
               >
                 Tutup
               </button>
@@ -417,7 +417,7 @@ export default function DatabasePage() {
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="f-sku" className="block text-xs font-medium text-[#14191d] mb-1">
+                  <label htmlFor="f-sku" className="block text-xs font-medium text-[#161616] mb-1">
                     SKU
                   </label>
                   <input
@@ -426,11 +426,11 @@ export default function DatabasePage() {
                     value={form.sku}
                     onChange={(e) => setForm({ ...form, sku: e.target.value })}
                     placeholder="Contoh: BOX-01"
-                    className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm font-mono-num"
+                    className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm font-mono-num"
                   />
                 </div>
                 <div>
-                  <label htmlFor="f-color" className="block text-xs font-medium text-[#14191d] mb-1">
+                  <label htmlFor="f-color" className="block text-xs font-medium text-[#161616] mb-1">
                     Warna 3D (Hex)
                   </label>
                   <div className="flex gap-2">
@@ -439,7 +439,7 @@ export default function DatabasePage() {
                       type="color"
                       value={form.warna_hex}
                       onChange={(e) => setForm({ ...form, warna_hex: e.target.value })}
-                      className="w-12 h-[44px] p-1 rounded border border-[#6b7785] bg-white"
+                      className="w-12 h-[44px] p-1 border border-[#8d8d8d] bg-white"
                     />
                     <input
                       type="text"
@@ -447,14 +447,14 @@ export default function DatabasePage() {
                       value={form.warna_hex}
                       onChange={(e) => setForm({ ...form, warna_hex: e.target.value })}
                       pattern="^#[0-9A-Fa-f]{6}$"
-                      className="flex-1 min-h-[44px] px-3 rounded border border-[#6b7785] text-sm font-mono-num"
+                      className="flex-1 min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm font-mono-num"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="f-name" className="block text-xs font-medium text-[#14191d] mb-1">
+                <label htmlFor="f-name" className="block text-xs font-medium text-[#161616] mb-1">
                   Nama Barang
                 </label>
                 <input
@@ -463,13 +463,13 @@ export default function DatabasePage() {
                   value={form.nama_barang}
                   onChange={(e) => setForm({ ...form, nama_barang: e.target.value })}
                   placeholder="Nama deskriptif barang"
-                  className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm"
+                  className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label htmlFor="f-l" className="block text-xs font-medium text-[#14191d] mb-1">
+                  <label htmlFor="f-l" className="block text-xs font-medium text-[#161616] mb-1">
                     Panjang (cm)
                   </label>
                   <input
@@ -480,11 +480,11 @@ export default function DatabasePage() {
                     required
                     value={form.panjang_cm}
                     onChange={(e) => setForm({ ...form, panjang_cm: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm font-mono-num"
+                    className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm font-mono-num"
                   />
                 </div>
                 <div>
-                  <label htmlFor="f-w" className="block text-xs font-medium text-[#14191d] mb-1">
+                  <label htmlFor="f-w" className="block text-xs font-medium text-[#161616] mb-1">
                     Lebar (cm)
                   </label>
                   <input
@@ -495,11 +495,11 @@ export default function DatabasePage() {
                     required
                     value={form.lebar_cm}
                     onChange={(e) => setForm({ ...form, lebar_cm: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm font-mono-num"
+                    className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm font-mono-num"
                   />
                 </div>
                 <div>
-                  <label htmlFor="f-h" className="block text-xs font-medium text-[#14191d] mb-1">
+                  <label htmlFor="f-h" className="block text-xs font-medium text-[#161616] mb-1">
                     Tinggi (cm)
                   </label>
                   <input
@@ -510,14 +510,14 @@ export default function DatabasePage() {
                     required
                     value={form.tinggi_cm}
                     onChange={(e) => setForm({ ...form, tinggi_cm: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm font-mono-num"
+                    className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm font-mono-num"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="f-weight" className="block text-xs font-medium text-[#14191d] mb-1">
+                  <label htmlFor="f-weight" className="block text-xs font-medium text-[#161616] mb-1">
                     Berat Satuan (kg)
                   </label>
                   <input
@@ -528,11 +528,11 @@ export default function DatabasePage() {
                     required
                     value={form.berat_kg}
                     onChange={(e) => setForm({ ...form, berat_kg: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm font-mono-num"
+                    className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm font-mono-num"
                   />
                 </div>
                 <div>
-                  <label htmlFor="f-maxload" className="block text-xs font-medium text-[#14191d] mb-1">
+                  <label htmlFor="f-maxload" className="block text-xs font-medium text-[#161616] mb-1">
                     Maks Beban Tumpuk (kg)
                   </label>
                   <input
@@ -542,53 +542,53 @@ export default function DatabasePage() {
                     min="0"
                     value={form.maks_beban_tumpuk_kg}
                     onChange={(e) => setForm({ ...form, maks_beban_tumpuk_kg: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded border border-[#6b7785] text-sm font-mono-num"
+                    className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm font-mono-num"
                   />
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-4 pt-1">
-                <label className="inline-flex items-center gap-2 text-sm text-[#14191d] min-h-[44px]">
+                <label className="inline-flex items-center gap-2 text-sm text-[#161616] min-h-[44px]">
                   <input
                     type="checkbox"
                     checked={form.boleh_ditumpuk}
                     onChange={(e) => setForm({ ...form, boleh_ditumpuk: e.target.checked })}
-                    className="w-4 h-4"
+                    className="w-4 h-4 accent-[#c2410c]"
                   />
                   Boleh Ditumpuk
                 </label>
-                <label className="inline-flex items-center gap-2 text-sm text-[#14191d] min-h-[44px]">
+                <label className="inline-flex items-center gap-2 text-sm text-[#161616] min-h-[44px]">
                   <input
                     type="checkbox"
                     checked={form.boleh_rotasi}
                     onChange={(e) => setForm({ ...form, boleh_rotasi: e.target.checked })}
-                    className="w-4 h-4"
+                    className="w-4 h-4 accent-[#c2410c]"
                   />
                   Boleh Rotasi 3D
                 </label>
-                <label className="inline-flex items-center gap-2 text-sm text-[#14191d] min-h-[44px]">
+                <label className="inline-flex items-center gap-2 text-sm text-[#161616] min-h-[44px]">
                   <input
                     type="checkbox"
                     checked={form.is_fragile}
                     onChange={(e) => setForm({ ...form, is_fragile: e.target.checked })}
-                    className="w-4 h-4"
+                    className="w-4 h-4 accent-[#c2410c]"
                   />
                   Rapuh (Fragile)
                 </label>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#cfd5dc]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0]">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="min-h-[44px] px-4 rounded border border-[#6b7785] text-sm font-medium text-[#14191d]"
+                  className="min-h-[44px] px-4 border border-[#8d8d8d] text-sm font-medium text-[#161616] hover:bg-[#f4f4f4]"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[44px] px-4 rounded bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-medium"
+                  className="min-h-[44px] px-5 bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-medium"
                 >
                   {saving ? "Menyimpan..." : "Simpan Barang"}
                 </button>

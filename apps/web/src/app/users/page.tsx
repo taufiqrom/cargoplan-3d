@@ -204,7 +204,7 @@ export default function UsersPage() {
 
   if (!authLoaded) {
     return (
-      <div className="surface-panel p-8 text-sm text-[#475569]">
+      <div className="surface-panel p-8 text-sm text-[#525252]">
         Memeriksa hak akses...
       </div>
     );
@@ -214,8 +214,8 @@ export default function UsersPage() {
     return (
       <div className="max-w-xl mx-auto py-8">
         <div className="surface-elevated p-6 sm:p-8 space-y-4">
-          <h1 className="text-xl font-bold text-[#14532d]">Akses Terbatas</h1>
-          <p className="text-sm text-[#475569] leading-relaxed">
+          <h1 className="text-xl font-semibold text-[#161616]">Akses Terbatas</h1>
+          <p className="text-sm text-[#525252] leading-relaxed">
             Halaman pengaturan akses, user, dan password hanya dapat dibuka oleh akun
             dengan peran <strong>Admin</strong>.
           </p>
@@ -223,14 +223,14 @@ export default function UsersPage() {
             {!sessionUser && (
               <Link
                 href="/login"
-                className="min-h-[44px] px-5 rounded-md bg-[#c2410c] hover:bg-[#9a3412] text-white text-sm font-semibold inline-flex items-center transition-colors"
+                className="min-h-[44px] px-5 bg-[#c2410c] hover:bg-[#9a3412] text-white text-sm font-medium inline-flex items-center transition-colors"
               >
                 Masuk sebagai Admin
               </Link>
             )}
             <Link
               href="/"
-              className="min-h-[44px] px-4 rounded-md border border-[#14532d] bg-white hover:bg-[#f2f8f4] text-[#14532d] text-sm font-medium inline-flex items-center transition-colors"
+              className="min-h-[44px] px-4 border border-[#161616] bg-white hover:bg-[#f4f4f4] text-[#161616] text-sm font-medium inline-flex items-center transition-colors"
             >
               Kembali ke Ringkasan
             </Link>
@@ -244,12 +244,12 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#bdd6c5] rounded-[10px] p-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#e0e0e0] p-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#14532d] tracking-tight">
+          <h1 className="text-2xl font-normal text-[#161616] tracking-tight">
             Manajemen Akses & User
           </h1>
-          <p className="text-sm text-[#475569] mt-1">
+          <p className="text-sm text-[#525252] mt-1">
             Tambah akun baru, atur peran Admin atau Operator Gudang, aktif/nonaktifkan
             user, serta reset password login.
           </p>
@@ -258,7 +258,7 @@ export default function UsersPage() {
         <button
           type="button"
           onClick={openCreate}
-          className="min-h-[44px] px-5 rounded-md bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] text-white text-sm font-semibold transition-colors"
+          className="min-h-[44px] px-5 bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] text-white text-sm font-medium transition-colors"
         >
           Tambah User
         </button>
@@ -267,7 +267,7 @@ export default function UsersPage() {
       {error && (
         <div
           role="alert"
-          className="p-3.5 rounded-lg border border-[#991b1b] bg-[#fef2f2] text-[#991b1b] text-sm font-medium"
+          className="p-3.5 border border-[#a2191f] bg-[#fff1f1] text-[#a2191f] text-sm font-medium"
         >
           {error}
         </div>
@@ -275,14 +275,14 @@ export default function UsersPage() {
       {feedback && (
         <div
           role="status"
-          className="p-3.5 rounded-lg border border-[#065f46] bg-[#ecfdf5] text-[#065f46] text-sm font-medium"
+          className="p-3.5 border border-[#0e6027] bg-[#defbe6] text-[#0e6027] text-sm font-medium"
         >
           {feedback}
         </div>
       )}
 
       <div className="surface-panel overflow-hidden">
-        <div className="p-4 border-b border-[#bdd6c5] bg-[#f2f8f4] flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 border-b border-[#e0e0e0] bg-[#f4f4f4] flex flex-wrap items-center justify-between gap-3">
           <div className="w-full sm:w-80">
             <label htmlFor="search-users" className="sr-only">
               Cari username atau nama user
@@ -293,18 +293,18 @@ export default function UsersPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari username, nama, atau role"
-              className="w-full min-h-[44px] px-3.5 rounded-md border border-[#64748b] text-sm text-[#0f172a] bg-white focus:border-[#14532d]"
+              className="w-full min-h-[44px] px-3.5 border-0 border-b border-[#8d8d8d] text-sm text-[#161616] bg-white focus:border-[#c2410c]"
             />
           </div>
-          <div className="text-xs font-medium text-[#334155] font-mono-num px-3 py-1.5 rounded-md bg-white border border-[#bdd6c5]">
+          <div className="text-xs font-medium text-[#161616] font-mono-num px-3 py-1.5 bg-white border border-[#e0e0e0]">
             {loading ? "Memuat..." : `${filteredUsers.length} akun ditampilkan`}
           </div>
         </div>
 
         {loading ? (
-          <div className="p-8 text-sm text-[#475569]">Memuat daftar user...</div>
+          <div className="p-8 text-sm text-[#525252]">Memuat daftar user...</div>
         ) : filteredUsers.length === 0 ? (
-          <div className="p-8 text-sm text-[#475569]">
+          <div className="p-8 text-sm text-[#525252]">
             {search.trim()
               ? `Tidak ada user yang cocok dengan "${search.trim()}".`
               : "Belum ada akun user terdaftar."}
@@ -313,7 +313,7 @@ export default function UsersPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left border-collapse">
               <thead>
-                <tr className="bg-[#f2f8f4] text-[#475569] text-xs border-b border-[#bdd6c5]">
+                <tr className="bg-[#f4f4f4] text-[#525252] text-xs border-b border-[#161616]">
                   <th className="py-3 px-4 font-semibold">Username</th>
                   <th className="py-3 px-4 font-semibold">Nama Tampilan</th>
                   <th className="py-3 px-4 font-semibold">Hak Akses</th>
@@ -327,25 +327,25 @@ export default function UsersPage() {
                   return (
                     <tr
                       key={u.id}
-                      className="border-b border-[#d5e7db] last:border-b-0 hover:bg-[#e7f2ea] transition-colors"
+                      className="border-b border-[#e0e0e0] last:border-b-0 hover:bg-[#f4f4f4] transition-colors"
                     >
-                      <td className="py-3.5 px-4 font-mono-num font-semibold text-[#14532d] whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-mono-num font-semibold text-[#161616] whitespace-nowrap">
                         {u.username}
                         {isSelf && (
-                          <span className="ml-2 font-sans text-[11px] font-semibold px-2 py-0.5 rounded bg-[#f2f8f4] border border-[#bdd6c5] text-[#14532d]">
+                          <span className="ml-2 font-sans text-[11px] font-semibold px-2 py-0.5 bg-[#f4f4f4] border border-[#e0e0e0] text-[#161616]">
                             Anda
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-[#0f172a] font-medium">
+                      <td className="py-3.5 px-4 text-[#161616] font-medium">
                         {u.display_name}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-block px-2.5 py-0.5 text-xs font-semibold rounded border ${
+                          className={`inline-block px-2.5 py-0.5 text-xs font-semibold border ${
                             u.role === "ADMIN"
-                              ? "bg-[#14532d] text-white border-[#0b2e1a]"
-                              : "bg-[#f2f8f4] text-[#14532d] border-[#64748b]"
+                              ? "bg-[#161616] text-white border-[#161616]"
+                              : "bg-[#f4f4f4] text-[#161616] border-[#8d8d8d]"
                           }`}
                         >
                           {u.role === "ADMIN" ? "Admin" : "Operator Gudang"}
@@ -353,10 +353,10 @@ export default function UsersPage() {
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-block px-2.5 py-0.5 text-xs font-semibold rounded border ${
+                          className={`inline-block px-2.5 py-0.5 text-xs font-semibold border ${
                             u.is_active
-                              ? "bg-[#ecfdf5] text-[#065f46] border-[#065f46]"
-                              : "bg-[#fef2f2] text-[#991b1b] border-[#991b1b]"
+                              ? "bg-[#defbe6] text-[#0e6027] border-[#0e6027]"
+                              : "bg-[#fff1f1] text-[#a2191f] border-[#a2191f]"
                           }`}
                         >
                           {u.is_active ? "Aktif" : "Nonaktif"}
@@ -367,7 +367,7 @@ export default function UsersPage() {
                           <button
                             type="button"
                             onClick={() => openEdit(u)}
-                            className="min-h-[40px] px-3 rounded-md border border-[#14532d] bg-white text-[#14532d] hover:bg-[#14532d] hover:text-white text-xs font-medium transition-colors"
+                            className="min-h-[40px] px-3 border border-[#161616] bg-white text-[#161616] hover:bg-[#161616] hover:text-white text-xs font-medium transition-colors"
                           >
                             Ubah & Password
                           </button>
@@ -375,7 +375,7 @@ export default function UsersPage() {
                             type="button"
                             disabled={isSelf || deletingId === u.id}
                             onClick={() => void handleDelete(u)}
-                            className="min-h-[40px] px-3 rounded-md border border-[#991b1b] bg-white text-[#991b1b] hover:bg-[#fef2f2] disabled:opacity-40 text-xs font-medium transition-colors"
+                            className="min-h-[40px] px-3 border border-[#a2191f] bg-white text-[#a2191f] hover:bg-[#fff1f1] disabled:opacity-40 text-xs font-medium transition-colors"
                           >
                             {deletingId === u.id ? "Menghapus..." : "Hapus"}
                           </button>
@@ -392,18 +392,18 @@ export default function UsersPage() {
 
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Ringkasan hak akses role">
         <div className="surface-panel p-5">
-          <div className="text-xs font-mono-num font-semibold text-[#14532d]">ROLE: ADMIN</div>
-          <h2 className="text-base font-semibold text-[#0f172a] mt-1">Admin Logistik</h2>
-          <p className="text-xs text-[#475569] mt-1.5 leading-relaxed">
+          <div className="text-xs font-mono-num font-semibold text-[#161616]">ROLE: ADMIN</div>
+          <h2 className="text-base font-semibold text-[#161616] mt-1">Admin Logistik</h2>
+          <p className="text-xs text-[#525252] mt-1.5 leading-relaxed">
             Akses penuh: kelola master barang & import Excel, buat rencana muatan, jalankan
             optimasi 3D solver Rust, lihat/export laporan, centang checklist, serta kelola
             akun dan password di halaman ini.
           </p>
         </div>
         <div className="surface-panel p-5">
-          <div className="text-xs font-mono-num font-semibold text-[#475569]">ROLE: OPERATOR_GUDANG</div>
-          <h2 className="text-base font-semibold text-[#0f172a] mt-1">Operator Gudang</h2>
-          <p className="text-xs text-[#475569] mt-1.5 leading-relaxed">
+          <div className="text-xs font-mono-num font-semibold text-[#525252]">ROLE: OPERATOR_GUDANG</div>
+          <h2 className="text-base font-semibold text-[#161616] mt-1">Operator Gudang</h2>
+          <p className="text-xs text-[#525252] mt-1.5 leading-relaxed">
             Akses operasional lapangan: baca katalog master barang, lihat rencana & urutan
             muat 3D, export laporan Excel/PDF, serta memperbarui status checklist muatan.
           </p>
@@ -415,17 +415,17 @@ export default function UsersPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="user-modal-title"
-          className="fixed inset-0 z-50 bg-[#0b2e1a]/65 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#161616]/65 flex items-center justify-center p-4"
         >
           <div className="surface-elevated w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#bdd6c5]">
-              <h2 id="user-modal-title" className="text-lg font-bold text-[#14532d]">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#e0e0e0]">
+              <h2 id="user-modal-title" className="text-lg font-semibold text-[#161616]">
                 {editingUser ? `Ubah Akun: ${editingUser.username}` : "Tambah User Baru"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="min-h-[40px] px-3.5 rounded-md border border-[#64748b] text-sm font-medium text-[#0f172a] hover:bg-[#f2f8f4] transition-colors"
+                className="min-h-[40px] px-3.5 border border-[#8d8d8d] text-sm font-medium text-[#161616] hover:bg-[#f4f4f4] transition-colors"
               >
                 Tutup
               </button>
@@ -434,7 +434,7 @@ export default function UsersPage() {
             {modalError && (
               <div
                 role="alert"
-                className="mt-4 p-3 rounded-md border border-[#991b1b] bg-[#fef2f2] text-[#991b1b] text-sm font-medium"
+                className="mt-4 p-3 border border-[#a2191f] bg-[#fff1f1] text-[#a2191f] text-sm font-medium"
               >
                 {modalError}
               </div>
@@ -442,7 +442,7 @@ export default function UsersPage() {
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <div>
-                <label htmlFor="u-username" className="block text-xs font-medium text-[#0f172a] mb-1">
+                <label htmlFor="u-username" className="block text-xs font-medium text-[#161616] mb-1">
                   Username
                 </label>
                 <input
@@ -452,12 +452,12 @@ export default function UsersPage() {
                   value={form.username}
                   onChange={(e) => setForm({ ...form, username: e.target.value })}
                   placeholder="Contoh: operator2"
-                  className="w-full min-h-[44px] px-3 rounded-md border border-[#64748b] text-sm font-mono-num disabled:bg-[#f2f8f4] disabled:text-[#475569] focus:border-[#14532d]"
+                  className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm font-mono-num disabled:opacity-60 disabled:text-[#525252] focus:border-[#c2410c]"
                 />
               </div>
 
               <div>
-                <label htmlFor="u-display" className="block text-xs font-medium text-[#0f172a] mb-1">
+                <label htmlFor="u-display" className="block text-xs font-medium text-[#161616] mb-1">
                   Nama Tampilan
                 </label>
                 <input
@@ -466,13 +466,13 @@ export default function UsersPage() {
                   value={form.display_name}
                   onChange={(e) => setForm({ ...form, display_name: e.target.value })}
                   placeholder="Contoh: Budi Santoso"
-                  className="w-full min-h-[44px] px-3 rounded-md border border-[#64748b] text-sm focus:border-[#14532d]"
+                  className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm focus:border-[#c2410c]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="u-role" className="block text-xs font-medium text-[#0f172a] mb-1">
+                  <label htmlFor="u-role" className="block text-xs font-medium text-[#161616] mb-1">
                     Hak Akses (Role)
                   </label>
                   <select
@@ -485,7 +485,7 @@ export default function UsersPage() {
                         role: e.target.value as "ADMIN" | "OPERATOR_GUDANG",
                       })
                     }
-                    className="w-full min-h-[44px] px-3 rounded-md border border-[#64748b] bg-white text-sm disabled:bg-[#f2f8f4]"
+                    className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm disabled:opacity-60"
                   >
                     <option value="ADMIN">Admin</option>
                     <option value="OPERATOR_GUDANG">Operator Gudang</option>
@@ -493,13 +493,13 @@ export default function UsersPage() {
                 </div>
 
                 <div className="flex items-end">
-                  <label className="inline-flex items-center gap-2.5 text-sm text-[#0f172a] min-h-[44px] px-3 w-full rounded-md border border-[#bdd6c5] bg-[#f2f8f4]">
+                  <label className="inline-flex items-center gap-2.5 text-sm text-[#161616] min-h-[44px] px-3 w-full border border-[#e0e0e0] bg-[#f4f4f4]">
                     <input
                       type="checkbox"
                       checked={form.is_active}
                       disabled={editingSelf}
                       onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-                      className="w-4 h-4 accent-[#14532d]"
+                      className="w-4 h-4 accent-[#c2410c]"
                     />
                     <span>Akun Aktif</span>
                   </label>
@@ -507,14 +507,14 @@ export default function UsersPage() {
               </div>
 
               {editingSelf && (
-                <p className="text-xs text-[#475569]">
+                <p className="text-xs text-[#525252]">
                   Role dan status aktif akun yang sedang login dikunci agar Anda tidak
                   terkunci keluar.
                 </p>
               )}
 
               <div>
-                <label htmlFor="u-password" className="block text-xs font-medium text-[#0f172a] mb-1">
+                <label htmlFor="u-password" className="block text-xs font-medium text-[#161616] mb-1">
                   {editingUser
                     ? "Password Baru (kosongkan jika tidak diubah)"
                     : "Password (minimal 6 karakter)"}
@@ -529,30 +529,30 @@ export default function UsersPage() {
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     placeholder={editingUser ? "Isi hanya untuk ganti password" : "Masukkan password"}
-                    className="w-full min-h-[44px] pl-3 pr-24 rounded-md border border-[#64748b] text-sm focus:border-[#14532d]"
+                    className="w-full min-h-[44px] pl-3 pr-24 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm focus:border-[#c2410c]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-1.5 min-h-[34px] px-2.5 rounded text-xs font-medium text-[#14532d] hover:bg-[#e7f2ea] transition-colors"
+                    className="absolute right-1.5 min-h-[34px] px-2.5 text-xs font-medium text-[#161616] hover:bg-[#e0e0e0] transition-colors"
                   >
                     {showPassword ? "Sembunyikan" : "Lihat"}
                   </button>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#bdd6c5]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0]">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="min-h-[44px] px-4 rounded-md border border-[#64748b] text-sm font-medium text-[#0f172a] hover:bg-[#f2f8f4]"
+                  className="min-h-[44px] px-4 border border-[#8d8d8d] text-sm font-medium text-[#161616] hover:bg-[#f4f4f4]"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[44px] px-5 rounded-md bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-semibold"
+                  className="min-h-[44px] px-5 bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-medium"
                 >
                   {saving ? "Menyimpan..." : "Simpan Akun"}
                 </button>

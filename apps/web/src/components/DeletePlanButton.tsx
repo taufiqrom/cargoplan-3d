@@ -44,7 +44,7 @@ export function DeletePlanButton({
       disabled={busy}
       onClick={() => void handleDelete()}
       aria-label={`Hapus rencana ${nomorRencana}`}
-      className="min-h-[36px] px-2.5 rounded-md border border-[#991b1b] bg-white text-[#991b1b] hover:bg-[#fef2f2] disabled:opacity-60 text-xs font-medium inline-flex items-center transition-colors"
+      className="min-h-[36px] px-2.5 border border-[#a2191f] bg-white text-[#a2191f] hover:bg-[#fff1f1] disabled:opacity-60 text-xs font-medium inline-flex items-center transition-colors"
     >
       {busy ? "..." : "Hapus"}
     </button>

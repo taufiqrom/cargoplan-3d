@@ -138,19 +138,19 @@ function ReportContent() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#bdd6c5] rounded-[10px] p-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-white border border-[#e0e0e0] p-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#14532d] tracking-tight">
+          <h1 className="text-2xl font-normal text-[#161616] tracking-tight">
             Laporan & Panduan Penataan Lapangan
           </h1>
-          <p className="text-sm text-[#475569] mt-1">
+          <p className="text-sm text-[#525252] mt-1">
             Ringkasan utilisasi, rekap barang masuk atau gagal muat, panduan urutan muat,
             checklist lapangan, dan ekspor Excel/PDF.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <label htmlFor="report-plan-select" className="text-xs font-medium text-[#475569]">
+          <label htmlFor="report-plan-select" className="text-xs font-medium text-[#525252]">
             Pilih Rencana
           </label>
           <select
@@ -159,7 +159,7 @@ function ReportContent() {
             onChange={(e) => {
               if (e.target.value) void loadPlan(e.target.value);
             }}
-            className="min-h-[44px] px-3 rounded-md border border-[#64748b] bg-white text-sm text-[#0f172a]"
+            className="min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm text-[#161616]"
           >
             {plans.length === 0 && <option value="">Belum ada rencana</option>}
             {plans.map((p) => (
@@ -185,7 +185,7 @@ function ReportContent() {
                     setExporting(null);
                   }
                 }}
-                className="min-h-[44px] px-4 rounded-md border border-[#14532d] bg-white hover:bg-[#14532d] hover:text-white disabled:opacity-60 text-[#14532d] text-sm font-medium transition-colors"
+                className="min-h-[44px] px-4 border border-[#161616] bg-white hover:bg-[#161616] hover:text-white disabled:opacity-60 text-[#161616] text-sm font-medium transition-colors"
               >
                 {exporting === "excel" ? "Menyiapkan Excel..." : "Export Excel"}
               </button>
@@ -203,7 +203,7 @@ function ReportContent() {
                     setExporting(null);
                   }
                 }}
-                className="min-h-[44px] px-4 rounded-md bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                className="min-h-[44px] px-4 bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-medium transition-colors"
               >
                 {exporting === "pdf" ? "Merender PDF..." : "Export PDF Landscape"}
               </button>
@@ -213,24 +213,24 @@ function ReportContent() {
       </div>
 
       {error && (
-        <div role="alert" className="p-3 rounded border border-[#991b1b] bg-[#fef2f2] text-[#991b1b] text-sm">
+        <div role="alert" className="p-3 border border-[#a2191f] bg-[#fff1f1] text-[#a2191f] text-sm">
           {error}
         </div>
       )}
       {feedback && (
-        <div role="status" className="p-3 rounded border border-[#166534] bg-[#ecfdf5] text-[#166534] text-sm">
+        <div role="status" className="p-3 border border-[#0e6027] bg-[#defbe6] text-[#0e6027] text-sm">
           {feedback}
         </div>
       )}
 
       {loading ? (
-        <div className="p-6 bg-white border border-[#bdd6c5] rounded-md text-sm text-[#4b5560]">
+        <div className="p-6 bg-white border border-[#e0e0e0] text-sm text-[#525252]">
           Memuat laporan...
         </div>
       ) : !plan ? (
-        <div className="p-6 bg-white border border-[#bdd6c5] rounded-md text-sm text-[#4b5560]">
+        <div className="p-6 bg-white border border-[#e0e0e0] text-sm text-[#525252]">
           Belum ada rencana muatan yang tersedia.{" "}
-          <Link href="/planning" className="text-[#14532d] underline font-medium">
+          <Link href="/planning" className="text-[#c2410c] underline font-medium">
             Buat rencana di halaman Perencanaan 3D.
           </Link>
         </div>
@@ -240,38 +240,38 @@ function ReportContent() {
             aria-label="Ringkasan utilisasi"
             className="grid grid-cols-1 md:grid-cols-12 gap-4"
           >
-            <div className="md:col-span-4 container-hero-surface text-white rounded-[10px] p-5 space-y-4">
+            <div className="md:col-span-4 bg-[#161616] text-white border border-[#161616] border-b-2 border-b-[#c2410c] p-5 space-y-4">
               <div>
-                <div className="text-xs text-[#dcfce7] font-medium">Utilisasi Volume</div>
+                <div className="text-xs text-[#c6c6c6] font-medium">Utilisasi Volume</div>
                 <div className="flex items-baseline justify-between gap-2 mt-1">
-                  <span className="text-3xl font-bold font-mono-num text-white">
+                  <span className="text-3xl font-semibold font-mono-num text-white">
                     {Number(plan.utilisasi_volume_pct).toFixed(2)}%
                   </span>
-                  <span className="text-xs text-[#fde68a] font-mono-num">
+                  <span className="text-xs text-[#fdba74] font-mono-num">
                     {Number(plan.total_volume_termuat_m3).toFixed(3)} m3
                   </span>
                 </div>
-                <div className="h-2.5 rounded-full bg-[#0b2e1a] overflow-hidden mt-2">
+                <div className="h-2 bg-[#393939] overflow-hidden mt-2">
                   <div
                     style={{ width: `${Math.min(100, Math.max(0, Number(plan.utilisasi_volume_pct) || 0))}%` }}
-                    className="h-full rounded-full bg-[#c2410c]"
+                    className="h-full bg-[#c2410c]"
                   />
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[#dcfce7] font-medium">Utilisasi Berat</div>
+                <div className="text-xs text-[#c6c6c6] font-medium">Utilisasi Berat</div>
                 <div className="flex items-baseline justify-between gap-2 mt-1">
-                  <span className="text-2xl font-bold font-mono-num text-white">
+                  <span className="text-2xl font-semibold font-mono-num text-white">
                     {Number(plan.utilisasi_berat_pct).toFixed(2)}%
                   </span>
-                  <span className="text-xs text-[#d5e7db] font-mono-num">
+                  <span className="text-xs text-[#c6c6c6] font-mono-num">
                     {Number(plan.total_berat_termuat_kg).toFixed(1)} kg
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-[#0b2e1a] overflow-hidden mt-2">
+                <div className="h-2 bg-[#393939] overflow-hidden mt-2">
                   <div
                     style={{ width: `${Math.min(100, Math.max(0, Number(plan.utilisasi_berat_pct) || 0))}%` }}
-                    className="h-full rounded-full bg-[#d5e7db]"
+                    className="h-full bg-[#c6c6c6]"
                   />
                 </div>
               </div>
@@ -279,37 +279,37 @@ function ReportContent() {
 
             <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="surface-panel p-5 flex flex-col justify-between">
-                <div className="text-xs font-medium text-[#475569]">Unit Termuat</div>
-                <div className="text-3xl font-bold font-mono-num text-[#065f46] mt-2">
+                <div className="text-xs font-medium text-[#525252]">Unit Termuat</div>
+                <div className="text-3xl font-semibold font-mono-num text-[#0e6027] mt-2">
                   {plan.total_unit_termuat}
                 </div>
-                <div className="text-xs text-[#475569] mt-2">Masuk ke kontainer</div>
+                <div className="text-xs text-[#525252] mt-2">Masuk ke kontainer</div>
               </div>
               <div className="surface-panel p-5 flex flex-col justify-between">
-                <div className="text-xs font-medium text-[#475569]">Unit Tidak Muat</div>
-                <div className="text-3xl font-bold font-mono-num text-[#991b1b] mt-2">
+                <div className="text-xs font-medium text-[#525252]">Unit Tidak Muat</div>
+                <div className="text-3xl font-semibold font-mono-num text-[#a2191f] mt-2">
                   {plan.total_unit_tidak_muat}
                 </div>
-                <div className="text-xs text-[#475569] mt-2">
+                <div className="text-xs text-[#525252] mt-2">
                   {plan.total_unit_tidak_muat > 0 ? "Perlu rencana lanjutan" : "Seluruh unit masuk"}
                 </div>
               </div>
               <div className="surface-panel p-5 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#475569]">Checklist Lapangan</span>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#f2f8f4] border border-[#bdd6c5] text-[#14532d]">
+                  <span className="text-xs font-medium text-[#525252]">Checklist Lapangan</span>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 bg-[#f4f4f4] border border-[#e0e0e0] text-[#161616]">
                     {plan.status}
                   </span>
                 </div>
-                <div className="text-3xl font-bold font-mono-num text-[#14532d] mt-2">
+                <div className="text-3xl font-semibold font-mono-num text-[#161616] mt-2">
                   {checkedCount} / {placements.length}
                 </div>
-                <div className="h-2 rounded-full bg-[#d5e7db] overflow-hidden mt-2">
+                <div className="h-2 bg-[#e0e0e0] overflow-hidden mt-2">
                   <div
                     style={{
                       width: `${placements.length > 0 ? Math.round((checkedCount / placements.length) * 100) : 0}%`,
                     }}
-                    className="h-full rounded-full bg-[#065f46]"
+                    className="h-full bg-[#0e6027]"
                   />
                 </div>
               </div>
@@ -318,18 +318,18 @@ function ReportContent() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <section className="surface-panel overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-[#bdd6c5] bg-[#f2f8f4]">
-                <h2 className="text-base font-semibold text-[#0f172a]">
+              <div className="px-5 py-3.5 border-b border-[#e0e0e0] bg-[#f4f4f4]">
+                <h2 className="text-base font-semibold text-[#161616]">
                   Rekap Barang Masuk (Per SKU)
                 </h2>
               </div>
               {loadedDetails.length === 0 ? (
-                <div className="p-4 text-sm text-[#4b5560]">Belum ada barang termuat.</div>
+                <div className="p-4 text-sm text-[#525252]">Belum ada barang termuat.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#f2f8f4] text-xs text-[#4b5560] border-b border-[#bdd6c5]">
+                      <tr className="bg-[#f4f4f4] text-xs text-[#525252] border-b border-[#161616]">
                         <th className="py-2 px-4 font-semibold">SKU</th>
                         <th className="py-2 px-4 font-semibold">Barang</th>
                         <th className="py-2 px-4 font-semibold text-right">Termuat</th>
@@ -338,7 +338,7 @@ function ReportContent() {
                     </thead>
                     <tbody>
                       {loadedDetails.map((d) => (
-                        <tr key={d.id} className="border-b border-[#d5e7db] last:border-b-0">
+                        <tr key={d.id} className="border-b border-[#e0e0e0] last:border-b-0">
                           <td className="py-2.5 px-4 font-mono-num font-medium">{d.sku}</td>
                           <td className="py-2.5 px-4">{d.nama_barang}</td>
                           <td className="py-2.5 px-4 font-mono-num text-right whitespace-nowrap">
@@ -356,20 +356,20 @@ function ReportContent() {
             </section>
 
             <section className="surface-panel overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-[#bdd6c5] bg-[#f2f8f4]">
-                <h2 className="text-base font-semibold text-[#0f172a]">
+              <div className="px-5 py-3.5 border-b border-[#e0e0e0] bg-[#f4f4f4]">
+                <h2 className="text-base font-semibold text-[#161616]">
                   Barang Tidak Muat & Alasan
                 </h2>
               </div>
               {unplacedDetails.length === 0 ? (
-                <div className="p-4 text-sm text-[#166534] bg-[#ecfdf5]">
+                <div className="p-4 text-sm text-[#0e6027] bg-[#defbe6]">
                   Semua barang dalam rencana berhasil dimuat ke kontainer.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#f2f8f4] text-xs text-[#4b5560] border-b border-[#bdd6c5]">
+                      <tr className="bg-[#f4f4f4] text-xs text-[#525252] border-b border-[#161616]">
                         <th className="py-2 px-4 font-semibold">SKU</th>
                         <th className="py-2 px-4 font-semibold text-right">Gagal</th>
                         <th className="py-2 px-4 font-semibold">Alasan</th>
@@ -377,17 +377,17 @@ function ReportContent() {
                     </thead>
                     <tbody>
                       {unplacedDetails.map((d) => (
-                        <tr key={d.id} className="border-b border-[#d5e7db] last:border-b-0">
-                          <td className="py-2.5 px-4 font-mono-num font-medium text-[#991b1b]">
+                        <tr key={d.id} className="border-b border-[#e0e0e0] last:border-b-0">
+                          <td className="py-2.5 px-4 font-mono-num font-medium text-[#a2191f]">
                             {d.sku}
-                            <div className="font-sans font-normal text-[#4b5560] text-xs">
+                            <div className="font-sans font-normal text-[#525252] text-xs">
                               {d.nama_barang}
                             </div>
                           </td>
-                          <td className="py-2.5 px-4 font-mono-num text-right text-[#991b1b]">
+                          <td className="py-2.5 px-4 font-mono-num text-right text-[#a2191f]">
                             {d.qty_tidak_muat}
                           </td>
-                          <td className="py-2.5 px-4 text-xs text-[#14191d]">
+                          <td className="py-2.5 px-4 text-xs text-[#161616]">
                             {d.catatan || "Ruang kosong atau aturan tumpuk tidak mencukupi"}
                           </td>
                         </tr>
@@ -400,27 +400,27 @@ function ReportContent() {
           </div>
 
           <section className="surface-panel overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#bdd6c5] bg-[#f2f8f4] flex flex-wrap items-center justify-between gap-3">
+            <div className="px-5 py-3.5 border-b border-[#e0e0e0] bg-[#f4f4f4] flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-[#0f172a]">
+                <h2 className="text-base font-semibold text-[#161616]">
                   Panduan Penataan (Urutan Muat Lapangan)
                 </h2>
                 {!canCheck && (
-                  <p className="text-xs text-[#475569] mt-0.5">
+                  <p className="text-xs text-[#525252] mt-0.5">
                     Masuk sebagai Admin atau Operator Gudang untuk mencentang checklist.
                   </p>
                 )}
               </div>
 
-              <div className="flex rounded-md border border-[#64748b] overflow-hidden">
+              <div className="flex border border-[#161616] overflow-hidden">
                 <button
                   type="button"
                   aria-pressed={viewMode === "step"}
                   onClick={() => setViewMode("step")}
                   className={`min-h-[40px] px-3.5 text-xs font-medium transition-colors ${
                     viewMode === "step"
-                      ? "bg-[#14532d] text-white"
-                      : "bg-white text-[#0f172a] hover:bg-[#f2f8f4]"
+                      ? "bg-[#161616] text-white"
+                      : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
                   }`}
                 >
                   Per Langkah
@@ -429,10 +429,10 @@ function ReportContent() {
                   type="button"
                   aria-pressed={viewMode === "group"}
                   onClick={() => setViewMode("group")}
-                  className={`min-h-[40px] px-3.5 text-xs font-medium border-l border-[#64748b] transition-colors ${
+                  className={`min-h-[40px] px-3.5 text-xs font-medium border-l border-[#161616] transition-colors ${
                     viewMode === "group"
-                      ? "bg-[#14532d] text-white"
-                      : "bg-white text-[#0f172a] hover:bg-[#f2f8f4]"
+                      ? "bg-[#161616] text-white"
+                      : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
                   }`}
                 >
                   Per Grup Zona
@@ -441,14 +441,14 @@ function ReportContent() {
             </div>
 
             {placements.length === 0 ? (
-              <div className="p-6 text-sm text-[#4b5560]">
+              <div className="p-6 text-sm text-[#525252]">
                 Belum ada urutan penataan 3D. Jalankan optimasi di halaman Perencanaan 3D.
               </div>
             ) : viewMode === "step" ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#f2f8f4] text-xs text-[#4b5560] border-b border-[#bdd6c5]">
+                    <tr className="bg-[#f4f4f4] text-xs text-[#525252] border-b border-[#161616]">
                       <th className="py-2.5 px-3 font-semibold">Cek</th>
                       <th className="py-2.5 px-3 font-semibold">Langkah</th>
                       <th className="py-2.5 px-3 font-semibold">SKU / Barang</th>
@@ -462,8 +462,8 @@ function ReportContent() {
                     {placements.map((p) => (
                       <tr
                         key={p.id}
-                        className={`border-b border-[#d5e7db] last:border-b-0 ${
-                          p.sudah_dimuat_lapangan ? "bg-[#ecfdf5]/60" : ""
+                        className={`border-b border-[#e0e0e0] last:border-b-0 ${
+                          p.sudah_dimuat_lapangan ? "bg-[#defbe6]/60" : "hover:bg-[#f4f4f4]"
                         }`}
                       >
                         <td className="py-3 px-3">
@@ -474,44 +474,44 @@ function ReportContent() {
                               disabled={!canCheck || updatingId === p.id}
                               onChange={() => void toggleChecklist(p)}
                               aria-label={`Tandai langkah ${p.urutan_muat} ${p.sku} sudah dimuat`}
-                              className="w-5 h-5 accent-[#166534]"
+                              className="w-5 h-5 accent-[#0e6027]"
                             />
                           </label>
                         </td>
-                        <td className="py-3 px-3 font-mono-num font-semibold text-[#14191d]">
+                        <td className="py-3 px-3 font-mono-num font-semibold text-[#161616]">
                           #{p.urutan_muat}
                         </td>
                         <td className="py-3 px-3">
-                          <div className="font-mono-num font-medium text-[#14191d] inline-flex items-center gap-1.5">
+                          <div className="font-mono-num font-medium text-[#161616] inline-flex items-center gap-1.5">
                             <span
                               aria-hidden="true"
                               style={{ backgroundColor: p.warna_hex }}
-                              className="w-2.5 h-2.5 rounded-sm border border-[#14191d]"
+                              className="w-2.5 h-2.5 rounded-[2px] border border-[#161616]/60"
                             />
                             {p.sku}
                           </div>
-                          <div className="text-xs text-[#4b5560]">{p.nama_barang}</div>
+                          <div className="text-xs text-[#525252]">{p.nama_barang}</div>
                         </td>
-                        <td className="py-3 px-3 text-xs text-[#14191d]">
+                        <td className="py-3 px-3 text-xs text-[#161616]">
                           <div>{p.zona_kedalaman ?? "-"}</div>
-                          <div className="text-[#4b5560]">Sisi {p.sisi_posisi ?? "-"}</div>
+                          <div className="text-[#525252]">Sisi {p.sisi_posisi ?? "-"}</div>
                         </td>
-                        <td className="py-3 px-3 text-xs font-mono-num text-[#14191d] whitespace-nowrap">
+                        <td className="py-3 px-3 text-xs font-mono-num text-[#161616] whitespace-nowrap">
                           <div>
                             ({p.posisi_x_cm}, {p.posisi_y_cm}, {p.posisi_z_cm}) cm
                           </div>
-                          <div className="text-[#4b5560]">
+                          <div className="text-[#525252]">
                             {p.dimensi_l_cm}x{p.dimensi_w_cm}x{p.dimensi_h_cm} cm |{" "}
                             {p.is_diputar ? "Diputar" : "Standar"}
                           </div>
                         </td>
-                        <td className="py-3 px-3 text-xs text-[#14191d] max-w-xs">
+                        <td className="py-3 px-3 text-xs text-[#161616] max-w-xs">
                           {p.instruksi_operator}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap">
                           <Link
                             href={`/planning?plan=${plan.id}&step=${p.urutan_muat}`}
-                            className="min-h-[36px] px-2.5 rounded border border-[#14532d] text-[#14532d] hover:bg-[#f2f8f4] text-xs font-medium inline-flex items-center"
+                            className="min-h-[36px] px-2.5 border border-[#161616] text-[#161616] hover:bg-[#161616] hover:text-white text-xs font-medium inline-flex items-center transition-colors"
                           >
                             Lihat di 3D
                           </Link>
@@ -522,12 +522,12 @@ function ReportContent() {
                 </table>
               </div>
             ) : (
-              <div className="divide-y divide-[#bdd6c5]">
+              <div className="divide-y divide-[#e0e0e0]">
                 {groupedPlacements.map(([groupLabel, rows]) => (
                   <div key={groupLabel} className="p-4 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-[#14532d]">{groupLabel}</h3>
-                      <span className="text-xs font-mono-num text-[#4b5560]">
+                      <h3 className="text-sm font-semibold text-[#161616]">{groupLabel}</h3>
+                      <span className="text-xs font-mono-num text-[#525252]">
                         {rows.filter((r) => r.sudah_dimuat_lapangan).length} / {rows.length} selesai
                       </span>
                     </div>
@@ -535,10 +535,10 @@ function ReportContent() {
                       {rows.map((p) => (
                         <div
                           key={p.id}
-                          className={`p-3 rounded border text-xs flex items-center justify-between gap-2 ${
+                          className={`p-3 border text-xs flex items-center justify-between gap-2 ${
                             p.sudah_dimuat_lapangan
-                              ? "border-[#166534] bg-[#ecfdf5]/70"
-                              : "border-[#bdd6c5] bg-white"
+                              ? "border-[#0e6027] bg-[#defbe6]/70"
+                              : "border-[#e0e0e0] bg-white"
                           }`}
                         >
                           <label className="flex items-start gap-2.5 flex-1 min-w-0">
@@ -547,14 +547,14 @@ function ReportContent() {
                               checked={p.sudah_dimuat_lapangan}
                               disabled={!canCheck || updatingId === p.id}
                               onChange={() => void toggleChecklist(p)}
-                              className="w-4 h-4 mt-0.5 accent-[#166534]"
+                              className="w-4 h-4 mt-0.5 accent-[#0e6027]"
                             />
                             <div className="min-w-0">
-                              <div className="font-semibold text-[#14191d] font-mono-num">
+                              <div className="font-semibold text-[#161616] font-mono-num">
                                 #{p.urutan_muat} {p.sku}
                               </div>
-                              <div className="text-[#4b5560] truncate">{p.nama_barang}</div>
-                              <div className="font-mono-num text-[#4b5560]">
+                              <div className="text-[#525252] truncate">{p.nama_barang}</div>
+                              <div className="font-mono-num text-[#525252]">
                                 ({p.posisi_x_cm},{p.posisi_y_cm},{p.posisi_z_cm}) cm |{" "}
                                 {p.is_diputar ? "Diputar" : "Standar"}
                               </div>
@@ -562,7 +562,7 @@ function ReportContent() {
                           </label>
                           <Link
                             href={`/planning?plan=${plan.id}&step=${p.urutan_muat}`}
-                            className="shrink-0 min-h-[36px] px-2.5 rounded border border-[#14532d] text-[#14532d] text-xs font-medium inline-flex items-center"
+                            className="shrink-0 min-h-[36px] px-2.5 border border-[#161616] text-[#161616] hover:bg-[#161616] hover:text-white text-xs font-medium inline-flex items-center transition-colors"
                           >
                             3D
                           </Link>

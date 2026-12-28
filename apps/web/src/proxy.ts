@@ -1,14 +1,22 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 
-function relativeRedirect(location: string): NextResponse {
-  return new NextResponse(null, {
-    status: 307,
-    headers: {
-      Location: location,
-      "Cache-Control": "no-store",
-    },
-  });
+function redirectTo(request: NextRequest, pathname: string): NextResponse {
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwardedHost || request.headers.get("host");
+
+  let target: URL;
+  if (host) {
+    const proto = forwardedProto || request.nextUrl.protocol.replace(":", "") || "http";
+    target = new URL(pathname, `${proto}://${host}`);
+  } else {
+    target = new URL(pathname, request.url);
+  }
+
+  const res = NextResponse.redirect(target, 307);
+  res.headers.set("Cache-Control", "no-store");
+  return res;
 }
 
 export function proxy(request: NextRequest) {
@@ -18,13 +26,13 @@ export function proxy(request: NextRequest) {
 
   if (pathname === "/login") {
     if (user) {
-      return relativeRedirect("/planning");
+      return redirectTo(request, "/planning");
     }
     return NextResponse.next();
   }
 
   if (!user) {
-    return relativeRedirect("/login");
+    return redirectTo(request, "/login");
   }
 
   return NextResponse.next();

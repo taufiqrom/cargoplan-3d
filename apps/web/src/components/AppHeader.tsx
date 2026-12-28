@@ -42,36 +42,36 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
   }
 
   return (
-    <header className="sticky top-0 z-40 container-rib-bar text-white border-b-2 border-[#c2410c]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 bg-[#161616] text-white border-b-2 border-[#c2410c]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6 lg:gap-8 min-w-0">
           <Link
             href="/"
-            className="flex items-center gap-3 font-semibold tracking-tight text-base whitespace-nowrap min-h-[44px] pr-2"
+            className="flex items-center gap-3 font-semibold tracking-tight text-sm whitespace-nowrap min-h-[44px] pr-2"
           >
-            <span className="w-9 h-9 rounded-md bg-[#0f3d22] border border-[#3f8f5e] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 bg-[#262626] border border-[#525252] flex items-center justify-center shrink-0">
               <svg
                 aria-hidden="true"
-                width="22"
-                height="22"
+                width="20"
+                height="20"
                 viewBox="0 0 24 24"
                 fill="none"
               >
-                <rect x="2" y="5" width="20" height="14" rx="1.5" stroke="#FFFFFF" strokeWidth="2" />
-                <line x1="7" y1="5" x2="7" y2="19" stroke="#FDE68A" strokeWidth="2.5" />
-                <line x1="12" y1="5" x2="12" y2="19" stroke="#E0F2FE" strokeWidth="1.5" />
-                <line x1="17" y1="5" x2="17" y2="19" stroke="#E0F2FE" strokeWidth="1.5" />
+                <rect x="2" y="5" width="20" height="14" stroke="#FFFFFF" strokeWidth="2" />
+                <line x1="7" y1="5" x2="7" y2="19" stroke="#C2410C" strokeWidth="2.5" />
+                <line x1="12" y1="5" x2="12" y2="19" stroke="#C6C6C6" strokeWidth="1.5" />
+                <line x1="17" y1="5" x2="17" y2="19" stroke="#C6C6C6" strokeWidth="1.5" />
               </svg>
             </span>
             <span className="flex flex-col leading-none">
-              <span className="text-[15px] font-bold tracking-tight text-white">CargoPlan 3D</span>
-              <span className="text-[10px] font-mono-num text-[#dcfce7] mt-0.5 tracking-wide">
-                CONTAINER LOAD
+              <span className="text-sm font-semibold tracking-tight text-white">CargoPlan 3D</span>
+              <span className="text-[10px] font-mono-num text-[#c6c6c6] mt-0.5 tracking-wide">
+                TMS / LOAD PLAN
               </span>
             </span>
           </Link>
 
-          <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-1.5">
+          <nav aria-label="Navigasi utama" className="hidden md:flex items-center">
             {visibleNavItems.map((item) => {
               const active =
                 item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -80,10 +80,10 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`px-3.5 min-h-[44px] rounded-t-md flex items-center text-sm font-medium border-b-2 transition-colors ${
+                  className={`px-4 h-14 flex items-center text-sm font-medium border-b-2 transition-colors ${
                     active
-                      ? "bg-[#0f3d22] border-[#fde68a] text-white"
-                      : "border-transparent text-[#dcfce7] hover:text-white hover:bg-[#0f3d22]/65"
+                      ? "bg-[#262626] border-[#c2410c] text-white"
+                      : "border-transparent text-[#c6c6c6] hover:text-white hover:bg-[#262626]"
                   }`}
                 >
                   {item.label}
@@ -96,9 +96,9 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
         <div className="hidden md:flex items-center gap-3 text-sm">
           {user ? (
             <>
-              <div className="text-right leading-tight pr-2 border-r border-[#3f8f5e]">
-                <div className="font-semibold text-white">{user.displayName}</div>
-                <div className="text-xs text-[#fde68a] font-medium">
+              <div className="text-right leading-tight pr-3 border-r border-[#393939]">
+                <div className="font-medium text-white">{user.displayName}</div>
+                <div className="text-xs text-[#c6c6c6]">
                   {user.role === "ADMIN" ? "Admin" : "Operator Gudang"}
                 </div>
               </div>
@@ -106,7 +106,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                 type="button"
                 onClick={handleLogout}
                 disabled={busy}
-                className="min-h-[44px] px-4 rounded-md border border-[#6eb889] bg-[#0f3d22] text-white hover:bg-[#0b2e1a] active:bg-[#082414] disabled:opacity-60 text-sm font-medium transition-colors"
+                className="min-h-[44px] px-4 border border-[#525252] bg-[#161616] text-white hover:bg-[#262626] active:bg-[#393939] disabled:opacity-60 text-sm font-medium transition-colors"
               >
                 Keluar
               </button>
@@ -114,7 +114,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
           ) : (
             <Link
               href="/login"
-              className="min-h-[44px] px-5 rounded-md bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] text-white flex items-center font-semibold transition-colors"
+              className="min-h-[44px] px-5 bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] text-white flex items-center font-medium transition-colors"
             >
               Masuk
             </Link>
@@ -126,7 +126,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
-          className="md:hidden min-h-[44px] px-3.5 rounded-md border border-[#6eb889] bg-[#0f3d22] text-white text-sm font-medium hover:bg-[#0b2e1a] transition-colors"
+          className="md:hidden min-h-[44px] px-3.5 border border-[#525252] bg-[#262626] text-white text-sm font-medium hover:bg-[#393939] transition-colors"
         >
           {menuOpen ? "Tutup" : "Menu"}
         </button>
@@ -136,7 +136,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
         <nav
           id="mobile-nav"
           aria-label="Navigasi seluler"
-          className="md:hidden bg-[#0f3d22] border-t border-[#3f8f5e]/50 px-4 py-3 space-y-1.5"
+          className="md:hidden bg-[#262626] border-t border-[#393939] px-4 py-3 space-y-1"
         >
           {visibleNavItems.map((item) => {
             const active =
@@ -147,22 +147,22 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
                 aria-current={active ? "page" : undefined}
-                className={`block px-3.5 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors ${
+                className={`block px-3.5 py-2.5 min-h-[44px] text-sm font-medium border-l-2 transition-colors ${
                   active
-                    ? "bg-[#c2410c] text-white"
-                    : "text-[#dcfce7] hover:bg-[#0b2e1a]"
+                    ? "bg-[#161616] border-[#c2410c] text-white"
+                    : "border-transparent text-[#c6c6c6] hover:bg-[#161616] hover:text-white"
                 }`}
               >
                 {item.label}
               </Link>
             );
           })}
-          <div className="pt-2.5 mt-2 border-t border-[#3f8f5e]/50">
+          <div className="pt-2.5 mt-2 border-t border-[#393939]">
             {user ? (
               <div className="flex items-center justify-between gap-3 pt-1">
-                <div className="text-sm text-[#dcfce7]">
-                  <div className="font-semibold text-white">{user.displayName}</div>
-                  <div className="text-xs text-[#fde68a]">
+                <div className="text-sm text-[#c6c6c6]">
+                  <div className="font-medium text-white">{user.displayName}</div>
+                  <div className="text-xs text-[#c6c6c6]">
                     {user.role === "ADMIN" ? "Admin" : "Operator Gudang"}
                   </div>
                 </div>
@@ -170,7 +170,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
                   type="button"
                   onClick={handleLogout}
                   disabled={busy}
-                  className="min-h-[44px] px-4 rounded-md border border-[#6eb889] text-white text-sm font-medium hover:bg-[#0b2e1a]"
+                  className="min-h-[44px] px-4 border border-[#525252] text-white text-sm font-medium hover:bg-[#161616]"
                 >
                   Keluar
                 </button>
@@ -179,7 +179,7 @@ export function AppHeader({ initialUser }: { initialUser: SessionUser | null }) 
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="block text-center min-h-[44px] leading-[44px] rounded-md bg-[#c2410c] hover:bg-[#9a3412] text-white text-sm font-semibold"
+                className="block text-center min-h-[44px] leading-[44px] bg-[#c2410c] hover:bg-[#9a3412] text-white text-sm font-medium"
               >
                 Masuk
               </Link>

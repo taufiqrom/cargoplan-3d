@@ -70,7 +70,7 @@ export function ContainerViewer3D({
     const height = host.clientHeight || 420;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#e5f0e8");
+    scene.background = new THREE.Color("#f4f4f4");
 
     const L = Math.max(container.lengthCm, 50);
     const W = Math.max(container.widthCm, 50);
@@ -105,7 +105,7 @@ export function ContainerViewer3D({
 
     // Container floor slab
     const floorGeo = new THREE.BoxGeometry(L, 4, W);
-    const floorMat = new THREE.MeshStandardMaterial({ color: "#b6c2cf", roughness: 0.86 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: "#c6c6c6", roughness: 0.88 });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.position.set(L / 2, -2, W / 2);
     scene.add(floorMesh);
@@ -113,7 +113,7 @@ export function ContainerViewer3D({
     // Back wall indicator (X = 0, inner wall loaded first)
     const backWallGeo = new THREE.PlaneGeometry(W, H);
     const backWallMat = new THREE.MeshBasicMaterial({
-      color: "#0f2d46",
+      color: "#161616",
       opacity: 0.08,
       transparent: true,
       side: THREE.DoubleSide,
@@ -126,7 +126,7 @@ export function ContainerViewer3D({
     // Wireframe shell
     const shellGeo = new THREE.BoxGeometry(L, H, W);
     const shellEdges = new THREE.EdgesGeometry(shellGeo);
-    const shellMat = new THREE.LineBasicMaterial({ color: "#0f2d46" });
+    const shellMat = new THREE.LineBasicMaterial({ color: "#161616" });
     const shellLines = new THREE.LineSegments(shellEdges, shellMat);
     shellLines.position.set(L / 2, H / 2, W / 2);
     scene.add(shellLines);
@@ -308,7 +308,7 @@ export function ContainerViewer3D({
       mesh.userData = { placement: p };
 
       const edgeGeo = new THREE.EdgesGeometry(geo);
-      const edgeMat = new THREE.LineBasicMaterial({ color: "#14191d" });
+      const edgeMat = new THREE.LineBasicMaterial({ color: "#161616" });
       const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
       edgeLines.position.copy(mesh.position);
 
@@ -343,7 +343,7 @@ export function ContainerViewer3D({
         edgeMat.color.set(
           focusOrder === p.urutan_muat || activeSelected?.urutan_muat === p.urutan_muat
             ? "#c2410c"
-            : "#14191d"
+            : "#161616"
         );
       }
     }
@@ -379,7 +379,7 @@ export function ContainerViewer3D({
 
   return (
     <div className="space-y-3">
-      <div className="relative w-full h-[380px] sm:h-[460px] rounded-lg border border-[#94a3b8] bg-[#e1e8ef] overflow-hidden">
+      <div className="relative w-full h-[380px] sm:h-[460px] border border-[#8d8d8d] bg-[#f4f4f4] overflow-hidden">
         <div
           ref={hostRef}
           className="w-full h-full"
@@ -388,18 +388,18 @@ export function ContainerViewer3D({
         />
 
         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none max-w-[72%]">
-          <span className="px-2.5 py-1 rounded-md bg-[#14532d] text-white text-xs font-mono-num font-semibold">
+          <span className="px-2.5 py-1 bg-[#161616] text-white text-xs font-mono-num font-medium">
             {container.lengthCm} x {container.widthCm} x {container.heightCm} cm
           </span>
-          <span className="px-2.5 py-1 rounded-md bg-white/95 border border-[#64748b] text-[#0f172a] text-xs font-medium">
+          <span className="px-2.5 py-1 bg-white border border-[#8d8d8d] text-[#161616] text-xs font-medium">
             Garis oranye: pintu belakang
           </span>
           {unplacedCount !== null && (
             <span
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold font-mono-num border ${
+              className={`px-2.5 py-1 text-xs font-semibold font-mono-num border ${
                 unplacedCount > 0
-                  ? "bg-[#991b1b] text-white border-[#7f1d1d]"
-                  : "bg-[#065f46] text-white border-[#064e3b]"
+                  ? "bg-[#fff1f1] text-[#a2191f] border-[#a2191f]"
+                  : "bg-[#defbe6] text-[#0e6027] border-[#0e6027]"
               }`}
             >
               {unplacedCount > 0
@@ -412,7 +412,7 @@ export function ContainerViewer3D({
         <button
           type="button"
           onClick={resetCamera}
-          className="absolute top-3 right-3 min-h-[38px] px-3.5 rounded-md bg-white border border-[#64748b] hover:bg-[#eef2f5] text-[#0f172a] text-xs font-semibold transition-colors"
+          className="absolute top-3 right-3 min-h-[38px] px-3.5 bg-white border border-[#161616] hover:bg-[#e0e0e0] text-[#161616] text-xs font-medium transition-colors"
         >
           Reset Kamera
         </button>
@@ -421,21 +421,21 @@ export function ContainerViewer3D({
           <div
             role="status"
             style={{ left: tooltip.x, top: tooltip.y }}
-            className="absolute z-10 pointer-events-none w-[228px] rounded-md bg-[#14532d] text-white p-3 text-xs space-y-1 border border-[#3f8f5e]"
+            className="absolute z-10 pointer-events-none w-[228px] bg-[#161616] text-white p-3 text-xs space-y-1 border border-[#525252]"
           >
-            <div className="font-semibold text-[#fde68a]">
+            <div className="font-semibold text-[#fdba74]">
               #{tooltip.placement.urutan_muat} {tooltip.placement.sku}
             </div>
-            <div className="text-[#dcfce7] truncate">{tooltip.placement.nama_barang}</div>
-            <div className="font-mono-num text-white">
+            <div className="text-white truncate">{tooltip.placement.nama_barang}</div>
+            <div className="font-mono-num text-[#f4f4f4]">
               Posisi: ({tooltip.placement.posisi_x_cm}, {tooltip.placement.posisi_y_cm},{" "}
               {tooltip.placement.posisi_z_cm}) cm
             </div>
-            <div className="font-mono-num text-[#d5e7db]">
+            <div className="font-mono-num text-[#c6c6c6]">
               Ukuran: {tooltip.placement.dimensi_l_cm} x {tooltip.placement.dimensi_w_cm} x{" "}
               {tooltip.placement.dimensi_h_cm} cm
             </div>
-            <div className="text-[#d5e7db]">
+            <div className="text-[#c6c6c6]">
               {tooltip.placement.sisi_posisi ?? "-"} / {tooltip.placement.zona_kedalaman ?? "-"}
             </div>
           </div>
@@ -443,13 +443,13 @@ export function ContainerViewer3D({
       </div>
 
       {activeSelected && (
-        <div className="p-3.5 rounded-md border border-[#14532d] bg-[#f2f8f4] text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="p-3.5 border border-[#161616] bg-[#f4f4f4] text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="font-semibold text-[#14532d]">
+            <span className="font-semibold text-[#161616]">
               Langkah #{activeSelected.urutan_muat}: {activeSelected.sku}
             </span>{" "}
-            <span className="text-[#475569]">({activeSelected.nama_barang})</span>
-            <div className="font-mono-num text-[#334155] mt-0.5 text-xs">
+            <span className="text-[#525252]">({activeSelected.nama_barang})</span>
+            <div className="font-mono-num text-[#161616] mt-0.5 text-xs">
               X={activeSelected.posisi_x_cm} cm, Y={activeSelected.posisi_y_cm} cm, Z={activeSelected.posisi_z_cm} cm
               {" | "}Dimensi {activeSelected.dimensi_l_cm} x {activeSelected.dimensi_w_cm} x {activeSelected.dimensi_h_cm} cm
               {" | "}
@@ -463,7 +463,7 @@ export function ContainerViewer3D({
               setDismissedFocus(focusOrder);
               onSelectRef.current?.(null);
             }}
-            className="min-h-[38px] px-3 rounded-md border border-[#64748b] bg-white text-[#0f172a] hover:bg-[#eef2f5] text-xs font-medium transition-colors"
+            className="min-h-[38px] px-3 border border-[#161616] bg-white text-[#161616] hover:bg-[#e0e0e0] text-xs font-medium transition-colors"
           >
             Tutup Pilihan
           </button>
