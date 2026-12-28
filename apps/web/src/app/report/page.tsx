@@ -164,7 +164,8 @@ function ReportContent() {
             {plans.length === 0 && <option value="">Belum ada rencana</option>}
             {plans.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.nomor_rencana} ({p.status})
+                {p.nomor_rencana}
+                {p.catatan?.trim() ? ` - ${p.catatan.trim().slice(0, 32)}` : ""} ({p.status})
               </option>
             ))}
           </select>
@@ -236,6 +237,32 @@ function ReportContent() {
         </div>
       ) : (
         <>
+          <section
+            aria-label="Identitas rencana muatan"
+            className="bg-white border border-[#e0e0e0] px-5 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm"
+          >
+            <div>
+              <div className="text-xs text-[#525252]">No. Rencana</div>
+              <div className="font-mono-num font-semibold text-[#161616] mt-0.5">
+                {plan.nomor_rencana}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-[#525252]">Tanggal</div>
+              <div className="font-mono-num text-[#161616] mt-0.5">{plan.tanggal_rencana}</div>
+            </div>
+            <div>
+              <div className="text-xs text-[#525252]">Kontainer</div>
+              <div className="font-medium text-[#161616] mt-0.5">{plan.nama_kontainer}</div>
+            </div>
+            <div>
+              <div className="text-xs text-[#525252]">Tujuan / Catatan Rencana</div>
+              <div className={`mt-0.5 ${plan.catatan?.trim() ? "font-semibold text-[#161616]" : "text-[#6f6f6f]"}`}>
+                {plan.catatan?.trim() || "-"}
+              </div>
+            </div>
+          </section>
+
           <section
             aria-label="Ringkasan utilisasi"
             className="grid grid-cols-1 md:grid-cols-12 gap-4"

@@ -81,9 +81,13 @@ function PlanningContent() {
   const [optimizing, setOptimizing] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [optimizeError, setOptimizeError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [importSkippedTotal, setImportSkippedTotal] = useState(0);
+  const [editingLineId, setEditingLineId] = useState<string | null>(null);
+  const [editQty, setEditQty] = useState<string>("");
+  const [editPriority, setEditPriority] = useState<string>("");
   const [resultPopup, setResultPopup] = useState<OptimizePopupState | null>(null);
 
   const isAdmin = user?.role === "ADMIN";
@@ -101,6 +105,7 @@ function PlanningContent() {
       const list = (data.placements ?? []) as PlacementRow[];
       setActivePlan(p);
       setSelectedPlanId(p.id);
+      setEditingLineId(null);
       setPlacements(list);
       setLines(
         (data.details ?? []).map((d: DraftLine & { catatan: string | null }) => ({
@@ -259,8 +264,32 @@ function PlanningContent() {
 
   function removeLine(barangId: string) {
     setLines((prev) => prev.filter((l) => l.barang_id !== barangId));
+    if (editingLineId === barangId) setEditingLineId(null);
     setActivePlan(null);
     setSelectedPlanId("");
+  }
+
+  function startEditLine(line: DraftLine) {
+    setEditingLineId(line.barang_id);
+    setEditQty(String(line.qty_rencana));
+    setEditPriority(String(line.prioritas_tujuan));
+  }
+
+  function saveEditLine() {
+    if (!editingLineId) return;
+    const qty = Math.min(1500, Math.max(1, Math.floor(Number(editQty) || 1)));
+    const priority = Math.min(99, Math.max(1, Math.floor(Number(editPriority) || 1)));
+    setLines((prev) =>
+      prev.map((l) =>
+        l.barang_id === editingLineId
+          ? { ...l, qty_rencana: qty, prioritas_tujuan: priority }
+          : l
+      )
+    );
+    setEditingLineId(null);
+    setActivePlan(null);
+    setSelectedPlanId("");
+    setOptimizeError(null);
   }
 
   async function handleImportPlan(e: ChangeEvent<HTMLInputElement>) {
@@ -292,6 +321,7 @@ function PlanningContent() {
         setImportSkippedTotal(skippedCount);
       }
       setLines(data.lines ?? []);
+      setEditingLineId(null);
       setActivePlan(null);
       setSelectedPlanId("");
       setFeedback(
@@ -306,13 +336,24 @@ function PlanningContent() {
     }
   }
 
-  async function handleOptimize() {
+  async function handleOptimize(mode: "fast" | "max") {
     if (lines.length === 0) {
-      setError("Tambahkan minimal 1 barang ke daftar muatan terlebih dahulu.");
+      const msg = "Tambahkan minimal 1 barang ke daftar muatan terlebih dahulu.";
+      setError(msg);
+      setOptimizeError(msg);
       return;
     }
+    const totalUnits = lines.reduce((sum, l) => sum + l.qty_rencana, 0);
+    if (totalUnits > 1500) {
+      const msg = `Total unit (${totalUnits}) melebihi batas maksimum solver (1500 unit).`;
+      setError(msg);
+      setOptimizeError(msg);
+      return;
+    }
+    setSolverMode(mode);
     setOptimizing(true);
     setError(null);
+    setOptimizeError(null);
     setFeedback(null);
     setResultPopup(null);
     setPlaying(false);
@@ -344,7 +385,9 @@ function PlanningContent() {
         });
         const createData = await createRes.json().catch(() => ({}));
         if (!createRes.ok) {
-          setError(createData.error || "Gagal menyimpan rencana muatan.");
+          const msg = createData.error || "Gagal menyimpan rencana muatan.";
+          setError(msg);
+          setOptimizeError(msg);
           return;
         }
         planId = createData.plan.id;
@@ -353,11 +396,13 @@ function PlanningContent() {
       const optRes = await fetch("/api/optimize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rencana_id: planId, mode: solverMode }),
+        body: JSON.stringify({ rencana_id: planId, mode }),
       });
       const optData = await optRes.json().catch(() => ({}));
       if (!optRes.ok) {
-        setError(optData.error || "Optimasi gagal dijalankan.");
+        const msg = optData.error || "Optimasi gagal dijalankan.";
+        setError(msg);
+        setOptimizeError(msg);
         return;
       }
 
@@ -366,7 +411,7 @@ function PlanningContent() {
       setPlans(pListData.plans ?? []);
 
       await loadPlanDetail(planId);
-      const modeLabel = solverMode === "max" ? "Mode Maksimal" : "Mode Cepat";
+      const modeLabel = mode === "max" ? "Mode Maksimal" : "Mode Cepat";
       const summary = optData.result;
       setFeedback(
         `Optimasi ${modeLabel} selesai dalam ${summary.calculation_time_ms} ms. Utilisasi volume ${summary.volume_utilization_pct}% (${summary.total_units_loaded} termuat, ${summary.total_units_unplaced} tidak muat).`
@@ -381,7 +426,9 @@ function PlanningContent() {
         unitsUnplaced: Number(summary.total_units_unplaced) || 0,
       });
     } catch {
-      setError("Koneksi gagal saat menghubungi solver optimasi.");
+      const msg = "Koneksi gagal saat menghubungi solver optimasi.";
+      setError(msg);
+      setOptimizeError(msg);
     } finally {
       setOptimizing(false);
     }
@@ -703,42 +750,119 @@ function PlanningContent() {
                         <th className="py-2 pr-2 font-semibold">SKU</th>
                         <th className="py-2 pr-2 font-semibold text-right">Qty</th>
                         <th className="py-2 pr-2 font-semibold text-right">Prio</th>
-                        {isAdmin && <th className="py-2 font-semibold text-right">Hapus</th>}
+                        {isAdmin && <th className="py-2 font-semibold text-right">Aksi</th>}
                       </tr>
                     </thead>
                     <tbody>
-                      {lines.map((l) => (
-                        <tr key={l.barang_id} className="border-b border-[#e0e0e0] last:border-b-0">
-                          <td className="py-2 pr-2 text-[#161616]">
-                            <span className="inline-flex items-center gap-1.5 font-mono-num font-medium">
-                              <span
-                                aria-hidden="true"
-                                style={{ backgroundColor: l.warna_hex }}
-                                className="w-2.5 h-2.5 rounded-[2px] border border-[#161616]/60"
-                              />
-                              {l.sku}
-                            </span>
-                            <div className="text-[#525252]">{l.nama_barang}</div>
-                          </td>
-                          <td className="py-2 pr-2 font-mono-num text-right text-[#161616]">
-                            {l.qty_rencana}
-                          </td>
-                          <td className="py-2 pr-2 font-mono-num text-right text-[#525252]">
-                            {l.prioritas_tujuan}
-                          </td>
-                          {isAdmin && (
-                            <td className="py-2 text-right">
-                              <button
-                                type="button"
-                                onClick={() => removeLine(l.barang_id)}
-                                className="min-h-[32px] px-2 border border-[#a2191f] text-[#a2191f] hover:bg-[#fff1f1] text-xs"
-                              >
-                                Hapus
-                              </button>
+                      {lines.map((l) => {
+                        const isEditing = editingLineId === l.barang_id;
+                        return (
+                          <tr
+                            key={l.barang_id}
+                            className={`border-b border-[#e0e0e0] last:border-b-0 ${
+                              isEditing ? "bg-[#fff7ed]" : ""
+                            }`}
+                          >
+                            <td className="py-2 pr-2 text-[#161616]">
+                              <span className="inline-flex items-center gap-1.5 font-mono-num font-medium">
+                                <span
+                                  aria-hidden="true"
+                                  style={{ backgroundColor: l.warna_hex }}
+                                  className="w-2.5 h-2.5 rounded-[2px] border border-[#161616]/60"
+                                />
+                                {l.sku}
+                              </span>
+                              <div className="text-[#525252]">{l.nama_barang}</div>
                             </td>
-                          )}
-                        </tr>
-                      ))}
+                            <td className="py-2 pr-2 font-mono-num text-right text-[#161616]">
+                              {isEditing ? (
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="1500"
+                                  autoFocus
+                                  aria-label={`Qty ${l.sku}`}
+                                  value={editQty}
+                                  onChange={(e) => setEditQty(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      saveEditLine();
+                                    } else if (e.key === "Escape") {
+                                      setEditingLineId(null);
+                                    }
+                                  }}
+                                  className="w-16 min-h-[36px] px-1.5 text-right border border-[#c2410c] bg-white text-xs font-mono-num"
+                                />
+                              ) : (
+                                l.qty_rencana
+                              )}
+                            </td>
+                            <td className="py-2 pr-2 font-mono-num text-right text-[#525252]">
+                              {isEditing ? (
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="99"
+                                  aria-label={`Prioritas ${l.sku}`}
+                                  value={editPriority}
+                                  onChange={(e) => setEditPriority(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      saveEditLine();
+                                    } else if (e.key === "Escape") {
+                                      setEditingLineId(null);
+                                    }
+                                  }}
+                                  className="w-14 min-h-[36px] px-1.5 text-right border border-[#c2410c] bg-white text-xs font-mono-num text-[#161616]"
+                                />
+                              ) : (
+                                l.prioritas_tujuan
+                              )}
+                            </td>
+                            {isAdmin && (
+                              <td className="py-2 text-right whitespace-nowrap">
+                                {isEditing ? (
+                                  <div className="inline-flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={saveEditLine}
+                                      className="min-h-[36px] px-2.5 bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-medium transition-colors"
+                                    >
+                                      Simpan
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingLineId(null)}
+                                      className="min-h-[36px] px-2 border border-[#8d8d8d] bg-white hover:bg-[#f4f4f4] text-[#161616] text-xs transition-colors"
+                                    >
+                                      Batal
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="inline-flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => startEditLine(l)}
+                                      className="min-h-[36px] px-2.5 border border-[#161616] bg-white hover:bg-[#f4f4f4] text-[#161616] text-xs font-medium transition-colors"
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => removeLine(l.barang_id)}
+                                      className="min-h-[36px] px-2 border border-[#a2191f] text-[#a2191f] hover:bg-[#fff1f1] text-xs transition-colors"
+                                    >
+                                      Hapus
+                                    </button>
+                                  </div>
+                                )}
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -758,60 +882,50 @@ function PlanningContent() {
                 />
               </div>
 
-              <div className="pt-3 border-t border-[#e0e0e0] space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <label
-                    className={`min-h-[44px] px-3 border font-medium flex items-center justify-center gap-2 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
-                      solverMode === "fast"
-                        ? "bg-[#fff7ed] border-[#c2410c] text-[#9a3412]"
-                        : "bg-white border-[#e0e0e0] text-[#525252] hover:bg-[#f4f4f4]"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="solverMode"
-                      checked={solverMode === "fast"}
-                      onChange={() => setSolverMode("fast")}
-                      className="sr-only"
-                    />
-                    Mode Cepat (2 detik)
-                  </label>
-                  <label
-                    className={`min-h-[44px] px-3 border font-medium flex items-center justify-center gap-2 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
-                      solverMode === "max"
-                        ? "bg-[#fff7ed] border-[#c2410c] text-[#9a3412]"
-                        : "bg-white border-[#e0e0e0] text-[#525252] hover:bg-[#f4f4f4]"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="solverMode"
-                      checked={solverMode === "max"}
-                      onChange={() => setSolverMode("max")}
-                      className="sr-only"
-                    />
-                    Mode Maksimal (18 detik)
-                  </label>
-                </div>
-
+              <div className="pt-3 border-t border-[#e0e0e0] space-y-2.5">
                 {isAdmin ? (
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      disabled={optimizing || lines.length === 0}
-                      onClick={() => void handleOptimize()}
-                      className="w-full min-h-[46px] bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] disabled:opacity-60 text-white text-sm font-medium transition-colors"
-                    >
-                      {optimizing
-                        ? `Menghitung (${solverMode === "max" ? "Mode Maksimal" : "Mode Cepat"})...`
-                        : "Hitung & Optimasi Muatan"}
-                    </button>
+                  <>
+                    <div className="text-xs font-medium text-[#525252]">
+                      Klik salah satu tombol untuk langsung menjalankan analisa 3D:
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={optimizing || lines.length === 0}
+                        onClick={() => void handleOptimize("fast")}
+                        className="min-h-[46px] px-3 bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] disabled:opacity-60 text-white text-sm font-medium transition-colors"
+                      >
+                        {optimizing && solverMode === "fast"
+                          ? "Menghitung Mode Cepat..."
+                          : "Mode Cepat (2 detik)"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={optimizing || lines.length === 0}
+                        onClick={() => void handleOptimize("max")}
+                        className="min-h-[46px] px-3 bg-[#161616] hover:bg-[#262626] active:bg-[#393939] disabled:opacity-60 text-white text-sm font-medium transition-colors"
+                      >
+                        {optimizing && solverMode === "max"
+                          ? "Menghitung Mode Maksimal..."
+                          : "Mode Maksimal (18 detik)"}
+                      </button>
+                    </div>
                     <p className="text-xs text-[#525252]">
                       {optimizing
                         ? `Proses optimasi sedang berjalan (${solverMode === "max" ? "estimasi maks 18 detik" : "estimasi maks 2 detik"}). Popup akan muncul saat selesai.`
-                        : `Mode terpilih: ${solverMode === "max" ? "Mode Maksimal" : "Mode Cepat"}. Klik tombol di atas untuk mulai.`}
+                        : lines.length === 0
+                          ? "Tambahkan minimal 1 barang terlebih dahulu untuk mulai optimasi."
+                          : `Siap menganalisa ${totalDraftUnits} unit. Popup ringkasan muncul otomatis saat selesai.`}
                     </p>
-                  </div>
+                    {optimizeError && (
+                      <div
+                        role="alert"
+                        className="p-3 border border-[#a2191f] bg-[#fff1f1] text-[#a2191f] text-xs font-medium"
+                      >
+                        {optimizeError}
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <p className="text-xs text-[#525252]">
                     Masuk sebagai Admin untuk menyimpan rencana dan menjalankan optimasi solver.

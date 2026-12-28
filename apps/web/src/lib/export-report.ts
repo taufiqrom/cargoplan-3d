@@ -86,6 +86,7 @@ export async function exportPlanToExcel(
   const summaryData: Array<[string, string | number]> = [
     ["Nomor Rencana", plan.nomor_rencana],
     ["Tanggal Rencana", plan.tanggal_rencana],
+    ["Tujuan / Catatan", plan.catatan?.trim() || "-"],
     ["Kontainer", plan.nama_kontainer],
     [
       "Dimensi Kontainer (cm)",
@@ -231,8 +232,17 @@ export function exportPlanToPdf(
     20
   );
 
+  const planNote = plan.catatan?.trim();
+  let summaryStartY = 24;
+  if (planNote) {
+    doc.setFontSize(9);
+    doc.setTextColor(22, 22, 22);
+    doc.text(`Tujuan / Catatan: ${planNote.slice(0, 140)}`, 14, 25);
+    summaryStartY = 29;
+  }
+
   autoTable(doc, {
-    startY: 24,
+    startY: summaryStartY,
     head: [
       [
         "Utilisasi Vol",
