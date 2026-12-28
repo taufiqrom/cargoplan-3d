@@ -404,8 +404,8 @@ export default function UsersPage() {
           <div className="text-xs font-mono-num font-semibold text-[#525252]">ROLE: OPERATOR_GUDANG</div>
           <h2 className="text-base font-semibold text-[#161616] mt-1">Operator Gudang</h2>
           <p className="text-xs text-[#525252] mt-1.5 leading-relaxed">
-            Akses operasional lapangan: baca katalog master barang, lihat rencana & urutan
-            muat 3D, export laporan Excel/PDF, serta memperbarui status checklist muatan.
+            Akses operasional lapangan: baca katalog master barang, buat rencana muatan,
+            jalankan optimasi 3D solver Rust, lihat/export laporan, dan centang checklist.
           </p>
         </div>
       </section>

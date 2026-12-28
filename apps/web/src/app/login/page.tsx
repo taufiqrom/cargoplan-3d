@@ -89,7 +89,7 @@ export default function LoginPage() {
             </li>
             <li className="flex items-start gap-2.5">
               <span className="font-mono-num text-[#fdba74] font-semibold">02</span>
-              <span>Operator Gudang membuka urutan 3D, laporan PDF/Excel, dan mencentang checklist muat.</span>
+              <span>Operator Gudang membaca master barang, membuat rencana & optimasi 3D, melihat/export laporan, dan mencentang checklist.</span>
             </li>
           </ul>
         </div>

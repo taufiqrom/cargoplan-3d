@@ -90,7 +90,7 @@ function PlanningContent() {
   const [editPriority, setEditPriority] = useState<string>("");
   const [resultPopup, setResultPopup] = useState<OptimizePopupState | null>(null);
 
-  const isAdmin = user?.role === "ADMIN";
+  const canPlan = user?.role === "ADMIN" || user?.role === "OPERATOR_GUDANG";
 
   const loadPlanDetail = useCallback(async (planId: string, jumpStep?: number | null) => {
     setError(null);
@@ -659,7 +659,7 @@ function PlanningContent() {
                   >
                     Template Excel
                   </a>
-                  {isAdmin && (
+                  {canPlan && (
                     <label
                       htmlFor="upload-plan-excel"
                       className={`min-h-[38px] px-3 border border-[#161616] text-xs font-medium text-[#161616] hover:bg-[#161616] hover:text-white flex items-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#c2410c] focus-within:outline-offset-2 ${
@@ -679,7 +679,7 @@ function PlanningContent() {
                 </div>
               </div>
 
-              {isAdmin && catalog.length > 0 && (
+              {canPlan && catalog.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                   <div className="sm:col-span-6">
                     <label htmlFor="pick-item" className="block text-xs text-[#525252] mb-1">
@@ -750,7 +750,7 @@ function PlanningContent() {
                         <th className="py-2 pr-2 font-semibold">SKU</th>
                         <th className="py-2 pr-2 font-semibold text-right">Qty</th>
                         <th className="py-2 pr-2 font-semibold text-right">Prio</th>
-                        {isAdmin && <th className="py-2 font-semibold text-right">Aksi</th>}
+                        {canPlan && <th className="py-2 font-semibold text-right">Aksi</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -821,7 +821,7 @@ function PlanningContent() {
                                 l.prioritas_tujuan
                               )}
                             </td>
-                            {isAdmin && (
+                            {canPlan && (
                               <td className="py-2 text-right whitespace-nowrap">
                                 {isEditing ? (
                                   <div className="inline-flex items-center gap-1">
@@ -876,14 +876,14 @@ function PlanningContent() {
                   id="plan-note"
                   value={planNote}
                   onChange={(e) => setPlanNote(e.target.value)}
-                  disabled={!isAdmin}
+                  disabled={!canPlan}
                   placeholder="Contoh: Pengiriman cabang Surabaya"
                   className="w-full min-h-[44px] px-3 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] text-sm disabled:opacity-60"
                 />
               </div>
 
               <div className="pt-3 border-t border-[#e0e0e0] space-y-2.5">
-                {isAdmin ? (
+                {canPlan ? (
                   <>
                     <div className="text-xs font-medium text-[#525252]">
                       Klik salah satu tombol untuk langsung menjalankan analisa 3D:
@@ -928,7 +928,8 @@ function PlanningContent() {
                   </>
                 ) : (
                   <p className="text-xs text-[#525252]">
-                    Masuk sebagai Admin untuk menyimpan rencana dan menjalankan optimasi solver.
+                    Masuk sebagai Admin atau Operator Gudang untuk menyimpan rencana dan
+                    menjalankan optimasi solver.
                   </p>
                 )}
               </div>

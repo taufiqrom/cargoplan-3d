@@ -61,7 +61,7 @@ interface SolverResponse {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireRole(["ADMIN"]);
+  const auth = await requireRole(["ADMIN", "OPERATOR_GUDANG"]);
   if ("error" in auth) return auth.error;
 
   try {
