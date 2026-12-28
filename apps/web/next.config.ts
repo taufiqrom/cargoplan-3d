@@ -14,13 +14,8 @@ function buildCsp(isDev: boolean): string {
     "frame-ancestors 'none'",
   ];
 
-  // Turbopack HMR, React dev eval stack traces, and dev style injection are incompatible
-  // with enforced Trusted Types. Enforce Trusted Types in production builds only.
-  if (!isDev) {
-    directives.push("require-trusted-types-for 'script'");
-    directives.push("trusted-types default nextjs#bundler cargoplan-policy");
-  }
-
+  // Keep Trusted Types in report-only mode until Next.js Turbopack and React
+  // dynamic chunk/HTML sinks satisfy registered policies in production.
   return directives.join("; ");
 }
 
@@ -49,12 +44,10 @@ const nextConfig: NextConfig = {
       },
     ];
 
-    if (isDev) {
-      headers.push({
-        key: "Content-Security-Policy-Report-Only",
-        value: "require-trusted-types-for 'script'; trusted-types default nextjs#bundler cargoplan-policy",
-      });
-    }
+    headers.push({
+      key: "Content-Security-Policy-Report-Only",
+      value: "require-trusted-types-for 'script'; trusted-types default nextjs#bundler cargoplan-policy",
+    });
 
     return [
       {
