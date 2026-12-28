@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { isPgMissingTableOrConnError, query } from "@/lib/db";
 import { itemSchema } from "@/lib/validation";
+
+const bulkDeleteSchema = z.union([
+  z.object({
+    all: z.literal(true),
+  }),
+  z.object({
+    ids: z.array(z.string().uuid()).min(1, "Pilih minimal 1 barang untuk dihapus.").max(1000),
+  }),
+]);
 
 const SELECT_ITEM_COLS = `
   id, sku, nama_barang,
@@ -91,5 +101,75 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Database belum terhubung." }, { status: 503 });
     }
     return NextResponse.json({ error: "Gagal menambahkan barang." }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const auth = await requireRole(["ADMIN"]);
+  if ("error" in auth) return auth.error;
+
+  try {
+    const body = await req.json();
+    const parsed = bulkDeleteSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Permintaan hapus tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    const deleteAll = "all" in parsed.data;
+    const ids = "ids" in parsed.data ? parsed.data.ids : [];
+
+    const { rows } = await query<{ deleted_count: number; skipped_skus: string[] }>(
+      `WITH targets AS (
+         SELECT id, sku
+         FROM master_barang
+         WHERE ($1::boolean = TRUE OR id = ANY($2::uuid[]))
+       ),
+       in_use AS (
+         SELECT DISTINCT t.id, t.sku
+         FROM targets t
+         WHERE EXISTS (SELECT 1 FROM detail_rencana_muatan d WHERE d.barang_id = t.id)
+            OR EXISTS (SELECT 1 FROM hasil_penataan_3d h WHERE h.barang_id = t.id)
+       ),
+       deleted AS (
+         DELETE FROM master_barang
+         WHERE id IN (SELECT id FROM targets)
+           AND id NOT IN (SELECT id FROM in_use)
+         RETURNING id
+       )
+       SELECT
+         (SELECT COUNT(*)::int FROM deleted) AS deleted_count,
+         COALESCE((SELECT array_agg(sku ORDER BY sku) FROM in_use), '{}'::text[]) AS skipped_skus`,
+      [deleteAll, ids]
+    );
+
+    const deletedCount = rows[0]?.deleted_count ?? 0;
+    const skippedSkus = rows[0]?.skipped_skus ?? [];
+
+    if (deletedCount === 0 && skippedSkus.length > 0) {
+      const preview = skippedSkus.slice(0, 5).join(", ");
+      return NextResponse.json(
+        {
+          error: `Tidak ada barang yang dapat dihapus karena masih dipakai dalam rencana muatan (${preview}${skippedSkus.length > 5 ? ", ..." : ""}).`,
+          deleted: 0,
+          skipped: skippedSkus.length,
+          skipped_skus: skippedSkus,
+        },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json({
+      deleted: deletedCount,
+      skipped: skippedSkus.length,
+      skipped_skus: skippedSkus,
+    });
+  } catch (err) {
+    if (isPgMissingTableOrConnError(err)) {
+      return NextResponse.json({ error: "Database belum terhubung." }, { status: 503 });
+    }
+    return NextResponse.json({ error: "Gagal menghapus barang." }, { status: 500 });
   }
 }

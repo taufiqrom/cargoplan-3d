@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { pickDistinctColor } from "@/lib/colors";
 import type { MasterBarang, SessionUser } from "@/lib/types";
 
@@ -45,6 +45,9 @@ export default function DatabasePage() {
   const [form, setForm] = useState<ItemFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement | null>(null);
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -62,7 +65,17 @@ export default function DatabasePage() {
         setItems([]);
         return;
       }
-      setItems(data.items ?? []);
+      const nextItems = (data.items ?? []) as MasterBarang[];
+      setItems(nextItems);
+      setSelectedIds((prev) => {
+        if (prev.size === 0) return prev;
+        const valid = new Set(nextItems.map((i) => i.id));
+        const kept = new Set<string>();
+        prev.forEach((id) => {
+          if (valid.has(id)) kept.add(id);
+        });
+        return kept.size === prev.size ? prev : kept;
+      });
     } catch {
       setError("Koneksi ke server gagal.");
     } finally {
@@ -173,6 +186,73 @@ export default function DatabasePage() {
     }
   }
 
+  const allSelected = items.length > 0 && items.every((i) => selectedIds.has(i.id));
+  const someSelected = items.some((i) => selectedIds.has(i.id));
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someSelected && !allSelected;
+    }
+  }, [someSelected, allSelected]);
+
+  function toggleSelectAll() {
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(items.map((i) => i.id)));
+    }
+  }
+
+  function toggleSelectOne(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function handleBulkDelete(deleteAll: boolean) {
+    const count = selectedIds.size;
+    if (!deleteAll && count === 0) return;
+
+    const confirmMsg = deleteAll
+      ? "Hapus SEMUA barang di Master Database? (Barang yang masih dipakai dalam rencana muatan akan otomatis dilewati.)"
+      : `Hapus ${count} barang terpilih dari Master Database? (Barang yang masih dipakai dalam rencana muatan akan otomatis dilewati.)`;
+    if (!window.confirm(confirmMsg)) return;
+
+    setBulkDeleting(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const payload = deleteAll ? { all: true } : { ids: Array.from(selectedIds) };
+      const res = await fetch("/api/items", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Gagal menghapus barang.");
+        return;
+      }
+
+      setSelectedIds(new Set());
+      const skipped = Number(data.skipped) || 0;
+      const skippedList = Array.isArray(data.skipped_skus) ? (data.skipped_skus as string[]) : [];
+      const skipNote =
+        skipped > 0
+          ? ` ${skipped} barang dilewati karena masih dipakai dalam rencana muatan (${skippedList.slice(0, 5).join(", ")}${skippedList.length > 5 ? ", ..." : ""}).`
+          : "";
+      setFeedback(`Berhasil menghapus ${data.deleted} barang.${skipNote}`);
+      await loadItems(search);
+    } catch {
+      setError("Koneksi ke server gagal.");
+    } finally {
+      setBulkDeleting(false);
+    }
+  }
+
   async function handleUploadExcel(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -222,6 +302,16 @@ export default function DatabasePage() {
           >
             Download Template Excel
           </a>
+
+          {items.length > 0 && (
+            <a
+              href="/api/items/export"
+              download
+              className="min-h-[44px] px-4 border border-[#161616] bg-white hover:bg-[#161616] hover:text-white text-[#161616] text-sm font-medium flex items-center transition-colors"
+            >
+              Backup Excel
+            </a>
+          )}
 
           {isAdmin && (
             <>
@@ -286,8 +376,30 @@ export default function DatabasePage() {
               className="w-full min-h-[44px] px-3.5 border-0 border-b border-[#8d8d8d] text-sm text-[#161616] bg-white focus:border-[#c2410c]"
             />
           </div>
-          <div className="text-xs font-medium text-[#161616] font-mono-num px-3 py-1.5 bg-white border border-[#e0e0e0]">
-            {loading ? "Memuat..." : `${items.length} SKU ditampilkan`}
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && selectedIds.size > 0 && (
+              <button
+                type="button"
+                disabled={bulkDeleting}
+                onClick={() => void handleBulkDelete(false)}
+                className="min-h-[40px] px-3.5 border border-[#a2191f] bg-[#fff1f1] hover:bg-[#a2191f] hover:text-white disabled:opacity-60 text-[#a2191f] text-xs font-semibold transition-colors"
+              >
+                {bulkDeleting ? "Menghapus..." : `Hapus Terpilih (${selectedIds.size})`}
+              </button>
+            )}
+            {isAdmin && items.length > 0 && (
+              <button
+                type="button"
+                disabled={bulkDeleting || loading}
+                onClick={() => void handleBulkDelete(true)}
+                className="min-h-[40px] px-3.5 border border-[#a2191f] bg-white hover:bg-[#fff1f1] disabled:opacity-60 text-[#a2191f] text-xs font-medium transition-colors"
+              >
+                Hapus Semua
+              </button>
+            )}
+            <div className="text-xs font-medium text-[#161616] font-mono-num px-3 py-1.5 bg-white border border-[#e0e0e0]">
+              {loading ? "Memuat..." : `${items.length} SKU ditampilkan`}
+            </div>
           </div>
         </div>
 
@@ -304,6 +416,21 @@ export default function DatabasePage() {
             <table className="w-full text-sm text-left border-collapse">
               <thead>
                 <tr className="bg-[#f4f4f4] text-[#525252] text-xs border-b border-[#161616]">
+                  {isAdmin && (
+                    <th className="py-1 px-2 w-12">
+                      <label className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">
+                        <input
+                          ref={selectAllRef}
+                          type="checkbox"
+                          checked={allSelected}
+                          onChange={toggleSelectAll}
+                          disabled={bulkDeleting || items.length === 0}
+                          aria-label="Pilih semua barang yang ditampilkan"
+                          className="w-4 h-4 accent-[#c2410c]"
+                        />
+                      </label>
+                    </th>
+                  )}
                   <th className="py-3 px-4 font-semibold">SKU</th>
                   <th className="py-3 px-4 font-semibold">Nama Barang</th>
                   <th className="py-3 px-4 font-semibold">Dimensi P x L x T (cm)</th>
@@ -314,11 +441,29 @@ export default function DatabasePage() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
+                {items.map((item) => {
+                  const isSelected = selectedIds.has(item.id);
+                  return (
                   <tr
                     key={item.id}
-                    className="border-b border-[#e0e0e0] last:border-b-0 hover:bg-[#f4f4f4] transition-colors"
+                    className={`border-b border-[#e0e0e0] last:border-b-0 transition-colors ${
+                      isSelected ? "bg-[#fff7ed]" : "hover:bg-[#f4f4f4]"
+                    }`}
                   >
+                    {isAdmin && (
+                      <td className="py-1 px-2">
+                        <label className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            disabled={bulkDeleting}
+                            onChange={() => toggleSelectOne(item.id)}
+                            aria-label={`Pilih barang ${item.sku}`}
+                            className="w-4 h-4 accent-[#c2410c]"
+                          />
+                        </label>
+                      </td>
+                    )}
                     <td className="py-3.5 px-4 font-mono-num font-semibold text-[#161616] whitespace-nowrap">
                       <span className="inline-flex items-center gap-2.5">
                         <span
@@ -386,7 +531,8 @@ export default function DatabasePage() {
                       </td>
                     )}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
