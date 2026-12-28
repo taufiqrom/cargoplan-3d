@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
+import { requireRole } from "@/lib/auth";
 import { buildWorkbookBuffer } from "@/lib/excel";
 
 export async function GET() {
+  const auth = await requireRole(["ADMIN", "OPERATOR_GUDANG"]);
+  if ("error" in auth) return auth.error;
+
   const buffer = buildWorkbookBuffer([
     {
       name: "Panduan",

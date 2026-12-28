@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { SessionUser } from "./types";
 
-const COOKIE_NAME = "cp3d_session";
+export const COOKIE_NAME = "cp3d_session";
 const SESSION_TTL_SEC = 60 * 60 * 12;
 
 function getAuthSecret(): string {
@@ -45,7 +45,7 @@ function signPayload(payload: TokenPayload): string {
   return `${data}.${sig}`;
 }
 
-function verifyToken(token: string): SessionUser | null {
+export function verifySessionToken(token: string): SessionUser | null {
   try {
     const [data, sig] = token.split(".");
     if (!data || !sig) return null;
@@ -76,7 +76,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const store = await cookies();
     const raw = store.get(COOKIE_NAME)?.value;
     if (!raw) return null;
-    return verifyToken(raw);
+    return verifySessionToken(raw);
   } catch {
     return null;
   }

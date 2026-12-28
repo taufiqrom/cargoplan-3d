@@ -29,6 +29,9 @@ function generatePlanNumber(): string {
 }
 
 export async function GET() {
+  const auth = await requireRole(["ADMIN", "OPERATOR_GUDANG"]);
+  if ("error" in auth) return auth.error;
+
   try {
     const { rows } = await query(
       `SELECT ${SELECT_PLAN_COLS} FROM rencana_muatan ORDER BY created_at DESC LIMIT 100`

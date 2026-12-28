@@ -39,22 +39,31 @@ export default async function RootLayout({
         >
           Lewati ke konten utama
         </a>
-        <AppHeader initialUser={user} />
-        <main id="main-content" className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {user && <AppHeader initialUser={user} />}
+        <main
+          id="main-content"
+          className={
+            user
+              ? "flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+              : "flex-1 w-full flex items-center justify-center px-4 sm:px-6 py-8"
+          }
+        >
           {children}
         </main>
-        <footer className="border-t border-[#bdd6c5] bg-white text-[#475569] text-xs py-4 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-[#14532d]">CargoPlan 3D</span>
-              <span className="text-[#94a3b8]">|</span>
-              <span>Konsol perencanaan dan panduan penataan muatan kontainer</span>
+        {user && (
+          <footer className="border-t border-[#bdd6c5] bg-white text-[#475569] text-xs py-4 px-4 sm:px-6 lg:px-8">
+            <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-[#14532d]">CargoPlan 3D</span>
+                <span className="text-[#94a3b8]">|</span>
+                <span>Konsol perencanaan dan panduan penataan muatan kontainer</span>
+              </div>
+              <span className="font-mono-num text-[#334155]">
+                Solver: Rust BRKGA + EMS (mm integer)
+              </span>
             </div>
-            <span className="font-mono-num text-[#334155]">
-              Solver: Rust BRKGA + EMS (mm integer)
-            </span>
-          </div>
-        </footer>
+          </footer>
+        )}
       </body>
     </html>
   );

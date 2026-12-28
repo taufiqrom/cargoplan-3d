@@ -9,6 +9,9 @@ export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireRole(["ADMIN", "OPERATOR_GUDANG"]);
+  if ("error" in auth) return auth.error;
+
   const { id } = await context.params;
   if (!uuidSchema.safeParse(id).success) {
     return NextResponse.json({ error: "ID rencana tidak valid." }, { status: 400 });

@@ -36,7 +36,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto py-4 sm:py-10">
+    <div className="w-full max-w-4xl mx-auto">
       <div className="surface-elevated overflow-hidden grid grid-cols-1 md:grid-cols-12">
         <div className="md:col-span-6 container-hero-surface text-white p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div>

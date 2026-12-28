@@ -16,6 +16,9 @@ const SELECT_ITEM_COLS = `
 `;
 
 export async function GET(req: NextRequest) {
+  const auth = await requireRole(["ADMIN", "OPERATOR_GUDANG"]);
+  if ("error" in auth) return auth.error;
+
   try {
     const q = req.nextUrl.searchParams.get("q")?.trim() ?? "";
     if (q) {
