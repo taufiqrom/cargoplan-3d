@@ -128,7 +128,9 @@ export async function POST(req: NextRequest) {
 
         const parsed = itemSchema.safeParse(candidate);
         if (!parsed.success) {
-          errors.push(`Baris ${i + 2} (${nama}): ${parsed.error.issues[0]?.message ?? "Data tidak valid"}`);
+          const issue = parsed.error.issues[0];
+          const field = issue?.path?.length ? `${issue.path.join(".")}: ` : "";
+          errors.push(`Baris ${i + 2} (${nama}): ${field}${issue?.message ?? "Data tidak valid"}`);
           continue;
         }
 
@@ -190,7 +192,11 @@ export async function POST(req: NextRequest) {
 
     if (summary.imported === 0) {
       return NextResponse.json(
-        { error: summary.errors[0] ?? "Tidak ada baris valid untuk diimpor.", errors: summary.errors },
+        {
+          error: summary.errors[0] ?? "Tidak ada baris valid untuk diimpor.",
+          errors: summary.errors.slice(0, 100),
+          skipped: summary.errors.length,
+        },
         { status: 400 }
       );
     }
@@ -198,7 +204,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       imported: summary.imported,
       skipped: summary.errors.length,
-      errors: summary.errors.slice(0, 20),
+      errors: summary.errors.slice(0, 100),
     });
   } catch (err) {
     if (isPgMissingTableOrConnError(err)) {

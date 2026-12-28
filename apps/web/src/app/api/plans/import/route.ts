@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
 
     if (requested.length === 0) {
       return NextResponse.json(
-        { error: errors[0] ?? "Tidak ada baris rencana valid.", errors },
+        { error: errors[0] ?? "Tidak ada baris rencana valid.", errors: errors.slice(0, 100) },
         { status: 400 }
       );
     }
@@ -163,12 +163,19 @@ export async function POST(req: NextRequest) {
     const lines = [...merged.values()];
     if (lines.length === 0) {
       return NextResponse.json(
-        { error: errors[0] ?? "Tidak ada nama_barang yang cocok dengan Master Barang.", errors },
+        {
+          error: errors[0] ?? "Tidak ada nama_barang yang cocok dengan Master Barang.",
+          errors: errors.slice(0, 100),
+        },
         { status: 400 }
       );
     }
 
-    return NextResponse.json({ lines, errors: errors.slice(0, 20) });
+    return NextResponse.json({
+      lines,
+      skipped: errors.length,
+      errors: errors.slice(0, 100),
+    });
   } catch (err) {
     if (isPgMissingTableOrConnError(err)) {
       return NextResponse.json({ error: "Database belum terhubung." }, { status: 503 });

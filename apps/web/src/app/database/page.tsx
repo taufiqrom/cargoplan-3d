@@ -47,6 +47,8 @@ export default function DatabasePage() {
   const [uploading, setUploading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [importSkippedTotal, setImportSkippedTotal] = useState(0);
   const selectAllRef = useRef<HTMLInputElement | null>(null);
 
   const isAdmin = user?.role === "ADMIN";
@@ -260,18 +262,30 @@ export default function DatabasePage() {
     setUploading(true);
     setError(null);
     setFeedback(null);
+    setImportErrors([]);
+    setImportSkippedTotal(0);
     try {
       const fd = new FormData();
       fd.append("file", file);
       const res = await fetch("/api/items/import", { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
+      const rowErrors = Array.isArray(data.errors) ? (data.errors as string[]) : [];
       if (!res.ok) {
         setError(data.error || "Import Excel gagal.");
+        if (rowErrors.length > 0) {
+          setImportErrors(rowErrors);
+          setImportSkippedTotal(Number(data.skipped) || rowErrors.length);
+        }
         return;
+      }
+      const skippedCount = Number(data.skipped) || rowErrors.length;
+      if (rowErrors.length > 0) {
+        setImportErrors(rowErrors);
+        setImportSkippedTotal(skippedCount);
       }
       setFeedback(
         `Berhasil mengimpor ${data.imported} barang${
-          data.skipped > 0 ? ` (${data.skipped} baris dilewati)` : ""
+          skippedCount > 0 ? ` (${skippedCount} baris dilewati, lihat detail di bawah)` : ""
         }.`
       );
       await loadItems(search);
@@ -358,6 +372,39 @@ export default function DatabasePage() {
       {feedback && (
         <div role="status" className="p-3.5 border border-[#0e6027] bg-[#defbe6] text-[#0e6027] text-sm font-medium">
           {feedback}
+        </div>
+      )}
+      {importErrors.length > 0 && (
+        <div
+          role="alert"
+          className="border border-[#c2410c] bg-[#fff7ed] text-[#9a3412] p-4 space-y-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[#9a3412]">
+              Detail Baris yang Dilewati ({importSkippedTotal} baris)
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setImportErrors([]);
+                setImportSkippedTotal(0);
+              }}
+              className="min-h-[36px] px-3 border border-[#c2410c] bg-white hover:bg-[#ffedd5] text-[#9a3412] text-xs font-medium transition-colors"
+            >
+              Tutup Detail
+            </button>
+          </div>
+          <ul className="max-h-60 overflow-y-auto list-disc list-inside space-y-1 text-xs font-mono-num text-[#161616] bg-white border border-[#fdba74] p-3">
+            {importErrors.map((msg, idx) => (
+              <li key={idx}>{msg}</li>
+            ))}
+          </ul>
+          {importSkippedTotal > importErrors.length && (
+            <p className="text-xs text-[#9a3412]">
+              Menampilkan {importErrors.length} error pertama dari {importSkippedTotal} baris
+              bermasalah.
+            </p>
+          )}
         </div>
       )}
 
