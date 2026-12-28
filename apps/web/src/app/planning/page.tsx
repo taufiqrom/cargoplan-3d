@@ -34,6 +34,16 @@ interface DraftLine {
   catatan: string;
 }
 
+interface OptimizePopupState {
+  planId: string;
+  modeLabel: string;
+  calculationMs: number;
+  volumePct: number;
+  weightPct: number;
+  unitsLoaded: number;
+  unitsUnplaced: number;
+}
+
 function PlanningContent() {
   const searchParams = useSearchParams();
   const initialPlanId = searchParams.get("plan");
@@ -72,6 +82,7 @@ function PlanningContent() {
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [resultPopup, setResultPopup] = useState<OptimizePopupState | null>(null);
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -184,6 +195,15 @@ function PlanningContent() {
     return () => window.clearInterval(id);
   }, [playing, placements.length]);
 
+  useEffect(() => {
+    if (!resultPopup) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setResultPopup(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [resultPopup]);
+
   const activeContainerDims = (() => {
     if (containerMode === "preset") {
       const c = containers.find((x) => x.id === selectedContainerId);
@@ -280,6 +300,7 @@ function PlanningContent() {
     setOptimizing(true);
     setError(null);
     setFeedback(null);
+    setResultPopup(null);
     setPlaying(false);
     try {
       let planId = selectedPlanId;
@@ -331,9 +352,20 @@ function PlanningContent() {
       setPlans(pListData.plans ?? []);
 
       await loadPlanDetail(planId);
+      const modeLabel = solverMode === "max" ? "Mode Maksimal" : "Mode Cepat";
+      const summary = optData.result;
       setFeedback(
-        `Optimasi selesai dalam ${optData.result.calculation_time_ms} ms. Utilisasi volume ${optData.result.volume_utilization_pct}% (${optData.result.total_units_loaded} termuat, ${optData.result.total_units_unplaced} tidak muat).`
+        `Optimasi ${modeLabel} selesai dalam ${summary.calculation_time_ms} ms. Utilisasi volume ${summary.volume_utilization_pct}% (${summary.total_units_loaded} termuat, ${summary.total_units_unplaced} tidak muat).`
       );
+      setResultPopup({
+        planId,
+        modeLabel,
+        calculationMs: Number(summary.calculation_time_ms) || 0,
+        volumePct: Number(summary.volume_utilization_pct) || 0,
+        weightPct: Number(summary.weight_utilization_pct) || 0,
+        unitsLoaded: Number(summary.total_units_loaded) || 0,
+        unitsUnplaced: Number(summary.total_units_unplaced) || 0,
+      });
     } catch {
       setError("Koneksi gagal saat menghubungi solver optimasi.");
     } finally {
@@ -716,16 +748,23 @@ function PlanningContent() {
                 </div>
 
                 {isAdmin ? (
-                  <button
-                    type="button"
-                    disabled={optimizing || lines.length === 0}
-                    onClick={() => void handleOptimize()}
-                    className="w-full min-h-[46px] bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] disabled:opacity-60 text-white text-sm font-medium transition-colors"
-                  >
-                    {optimizing
-                      ? "Menghitung penataan 3D..."
-                      : "Hitung & Optimasi Muatan"}
-                  </button>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      disabled={optimizing || lines.length === 0}
+                      onClick={() => void handleOptimize()}
+                      className="w-full min-h-[46px] bg-[#c2410c] hover:bg-[#9a3412] active:bg-[#7c2d12] disabled:opacity-60 text-white text-sm font-medium transition-colors"
+                    >
+                      {optimizing
+                        ? `Menghitung (${solverMode === "max" ? "Mode Maksimal" : "Mode Cepat"})...`
+                        : "Hitung & Optimasi Muatan"}
+                    </button>
+                    <p className="text-xs text-[#525252]">
+                      {optimizing
+                        ? `Proses optimasi sedang berjalan (${solverMode === "max" ? "estimasi maks 18 detik" : "estimasi maks 2 detik"}). Popup akan muncul saat selesai.`
+                        : `Mode terpilih: ${solverMode === "max" ? "Mode Maksimal" : "Mode Cepat"}. Klik tombol di atas untuk mulai.`}
+                    </p>
+                  </div>
                 ) : (
                   <p className="text-xs text-[#525252]">
                     Masuk sebagai Admin untuk menyimpan rencana dan menjalankan optimasi solver.
@@ -856,6 +895,107 @@ function PlanningContent() {
           </div>
         </div>
       )}
+      {resultPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="optimize-done-title"
+          className="fixed inset-0 z-50 bg-[#161616]/65 flex items-center justify-center p-4"
+        >
+          <div className="bg-white border border-[#161616] w-full max-w-md overflow-hidden">
+            <div className="bg-[#161616] text-white px-5 py-4 border-b-2 border-[#c2410c] flex items-center justify-between gap-3">
+              <div>
+                <h2 id="optimize-done-title" className="text-lg font-semibold text-white">
+                  Perencanaan Selesai
+                </h2>
+                <p className="text-xs text-[#c6c6c6] mt-0.5">
+                  {resultPopup.modeLabel} selesai dalam{" "}
+                  <span className="font-mono-num text-white">{resultPopup.calculationMs} ms</span>
+                </p>
+              </div>
+              <span
+                className={`px-2.5 py-1 text-xs font-semibold border ${
+                  resultPopup.unitsUnplaced > 0
+                    ? "bg-[#fff7ed] text-[#9a3412] border-[#c2410c]"
+                    : "bg-[#defbe6] text-[#0e6027] border-[#0e6027]"
+                }`}
+              >
+                {resultPopup.unitsUnplaced > 0 ? "SEBAGIAN" : "SELESAI"}
+              </span>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-[#f4f4f4] border border-[#e0e0e0] p-3">
+                  <div className="text-xs text-[#525252]">Utilisasi Volume</div>
+                  <div className="text-2xl font-semibold font-mono-num text-[#161616] mt-1">
+                    {resultPopup.volumePct.toFixed(2)}%
+                  </div>
+                </div>
+                <div className="bg-[#f4f4f4] border border-[#e0e0e0] p-3">
+                  <div className="text-xs text-[#525252]">Utilisasi Berat</div>
+                  <div className="text-2xl font-semibold font-mono-num text-[#161616] mt-1">
+                    {resultPopup.weightPct.toFixed(2)}%
+                  </div>
+                </div>
+                <div className="bg-[#defbe6] border border-[#0e6027] p-3">
+                  <div className="text-xs text-[#0e6027] font-medium">Unit Termuat</div>
+                  <div className="text-2xl font-semibold font-mono-num text-[#0e6027] mt-1">
+                    {resultPopup.unitsLoaded}
+                  </div>
+                </div>
+                <div
+                  className={`border p-3 ${
+                    resultPopup.unitsUnplaced > 0
+                      ? "bg-[#fff1f1] border-[#a2191f]"
+                      : "bg-[#f4f4f4] border-[#e0e0e0]"
+                  }`}
+                >
+                  <div
+                    className={`text-xs font-medium ${
+                      resultPopup.unitsUnplaced > 0 ? "text-[#a2191f]" : "text-[#525252]"
+                    }`}
+                  >
+                    Tidak Muat
+                  </div>
+                  <div
+                    className={`text-2xl font-semibold font-mono-num mt-1 ${
+                      resultPopup.unitsUnplaced > 0 ? "text-[#a2191f]" : "text-[#161616]"
+                    }`}
+                  >
+                    {resultPopup.unitsUnplaced}
+                  </div>
+                </div>
+              </div>
+
+              {resultPopup.unitsUnplaced > 0 && (
+                <p className="text-xs text-[#9a3412] bg-[#fff7ed] border border-[#c2410c] p-3">
+                  Sebagian barang belum masuk. Periksa detail alasan di halaman Laporan atau
+                  coba jalankan ulang dengan Mode Maksimal.
+                </p>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-[#e0e0e0]">
+                <Link
+                  href={`/report?plan=${resultPopup.planId}`}
+                  onClick={() => setResultPopup(null)}
+                  className="min-h-[44px] px-4 border border-[#161616] bg-white hover:bg-[#f4f4f4] text-[#161616] text-sm font-medium inline-flex items-center transition-colors"
+                >
+                  Buka Laporan
+                </Link>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setResultPopup(null)}
+                  className="min-h-[44px] px-5 bg-[#c2410c] hover:bg-[#9a3412] text-white text-sm font-medium transition-colors"
+                >
+                  Lihat Visualisasi 3D
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -864,7 +1004,7 @@ export default function PlanningPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-[#4b5560]">Memuat halaman perencanaan...</div>
+        <div className="p-6 text-sm text-[#525252]">Memuat halaman perencanaan...</div>
       }
     >
       <PlanningContent />
