@@ -254,10 +254,47 @@ export async function exportPlanToExcel(
   );
 }
 
+export interface PdfIncludeOptions {
+  picking: boolean;
+  step: boolean;
+  group: boolean;
+}
+
+const DEFAULT_PDF_SECTIONS: PdfIncludeOptions = {
+  picking: true,
+  step: false,
+  group: false,
+};
+
+function drawSwatchCell(
+  doc: jsPDF,
+  data: {
+    section: string;
+    column: { index: number };
+    row: { index: number };
+    cell: { x: number; y: number; width: number; height: number };
+  },
+  colIndex: number,
+  swatches: Array<string | null>
+) {
+  if (data.section !== "body" || data.column.index !== colIndex) return;
+  const hex = swatches[data.row.index];
+  if (!hex) return;
+  const [r, g, b] = hexToRgb(hex);
+  const padX = 2.2;
+  const padY = 1.6;
+  const sw = Math.max(data.cell.width - padX * 2, 4);
+  const sh = Math.max(data.cell.height - padY * 2, 3);
+  doc.setFillColor(r, g, b);
+  doc.setDrawColor(20, 25, 29);
+  doc.rect(data.cell.x + padX, data.cell.y + padY, sw, sh, "FD");
+}
+
 export function exportPlanToPdf(
   plan: RencanaMuatan,
   details: DetailRencanaMuatan[],
-  placements: PlacementRow[]
+  placements: PlacementRow[],
+  sections: PdfIncludeOptions = DEFAULT_PDF_SECTIONS
 ): void {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth(); // 297 mm
@@ -396,86 +433,215 @@ export function exportPlanToPdf(
       nextY + 24;
   }
 
-  // Replace detailed placement table with concise Panduan Picking per pallet (10 items/pallet).
-  if (nextY > 130) {
-    doc.addPage();
-    nextY = 10;
+  const ensureSectionSpace = (minRemainingHeight: number) => {
+    if (nextY > 210 - minRemainingHeight) {
+      doc.addPage();
+      nextY = 10;
+    }
+  };
+
+  // 1. Panduan Picking (Per Palet, 10 barang/palet)
+  if (sections.picking) {
+    ensureSectionSpace(80);
+    const pallets = buildPalletPickingGuide(placements, DEFAULT_ITEMS_PER_PALLET);
+    doc.setFontSize(10);
+    doc.setTextColor(15, 45, 70);
+    doc.text(
+      `1. Panduan Picking (1 Palet = ${DEFAULT_ITEMS_PER_PALLET} Barang, sesuai urutan muat)`,
+      14,
+      nextY + 6
+    );
+
+    const rowSwatches: Array<string | null> = [];
+    const pdfRows: string[][] = [];
+    for (const pallet of pallets) {
+      pallet.items.forEach((item, idx) => {
+        rowSwatches.push(normalizeHex(item.warnaHex));
+        pdfRows.push([
+          idx === 0 ? `Palet ${pallet.palletNumber}` : "",
+          idx === 0 ? `${pallet.orderRangeLabel} (${pallet.totalQty} unit)` : "",
+          "",
+          item.sku,
+          item.namaBarang,
+          `QTY ${item.qty}`,
+          item.totalBeratKg.toFixed(1),
+          `${item.zonaList.join(" -> ")} / ${item.sisiLabel}`,
+          item.catatanLabel,
+        ]);
+      });
+    }
+
+    autoTable(doc, {
+      startY: nextY + 9,
+      head: [
+        [
+          "Palet",
+          "Urutan Muat",
+          "Warna",
+          "SKU",
+          "Nama Barang",
+          "Qty",
+          "Berat (kg)",
+          "Zona / Sisi Tujuan",
+          "Catatan (Rotasi P/L/T)",
+        ],
+      ],
+      body:
+        pdfRows.length > 0
+          ? pdfRows
+          : [["-", "-", "", "-", "Belum ada hasil penataan", "-", "-", "-", "-"]],
+      theme: "grid",
+      headStyles: { fillColor: [194, 65, 12] },
+      styles: { fontSize: 7.5, cellPadding: 2, valign: "middle" },
+      columnStyles: {
+        0: { cellWidth: 17, fontStyle: "bold" },
+        1: { cellWidth: 25 },
+        2: { cellWidth: 13, halign: "center" },
+        3: { cellWidth: 24 },
+        5: { cellWidth: 16, halign: "right", fontStyle: "bold" },
+        6: { cellWidth: 17, halign: "right" },
+        7: { cellWidth: 42 },
+        8: { cellWidth: 52 },
+      },
+      didDrawCell: (data) => drawSwatchCell(doc, data, 2, rowSwatches),
+    });
+    nextY =
+      (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ??
+      nextY + 24;
   }
 
-  const pallets = buildPalletPickingGuide(placements, DEFAULT_ITEMS_PER_PALLET);
-  doc.setFontSize(10);
-  doc.setTextColor(15, 45, 70);
-  doc.text(
-    `Panduan Picking (1 Palet = ${DEFAULT_ITEMS_PER_PALLET} Barang, sesuai urutan muat)`,
-    14,
-    nextY + 6
-  );
+  // 2. Per Langkah (Detail Urutan Muat & Koordinat)
+  if (sections.step) {
+    ensureSectionSpace(80);
+    doc.setFontSize(10);
+    doc.setTextColor(15, 45, 70);
+    doc.text("2. Per Langkah (Detail Urutan Muat & Koordinat)", 14, nextY + 6);
 
-  const rowSwatches: string[] = [];
-  const pdfRows: string[][] = [];
-  for (const pallet of pallets) {
-    pallet.items.forEach((item, idx) => {
-      rowSwatches.push(normalizeHex(item.warnaHex));
-      pdfRows.push([
-        idx === 0 ? `Palet ${pallet.palletNumber}` : "",
-        idx === 0 ? `${pallet.orderRangeLabel} (${pallet.totalQty} unit)` : "",
+    const stepSwatches: Array<string | null> = placements.map((p) => normalizeHex(p.warna_hex));
+    autoTable(doc, {
+      startY: nextY + 9,
+      head: [
+        [
+          "No",
+          "Warna",
+          "SKU / Barang",
+          "Zona / Sisi",
+          "Posisi X,Y,Z (cm)",
+          "Ukuran P,L,T (cm)",
+          "Rotasi",
+          "Instruksi Operator",
+        ],
+      ],
+      body:
+        placements.length > 0
+          ? placements.map((p) => [
+              String(p.urutan_muat),
+              "",
+              `${p.sku}\n${p.nama_barang}`,
+              `${p.zona_kedalaman ?? "-"} / ${p.sisi_posisi ?? "-"}`,
+              `${p.posisi_x_cm}, ${p.posisi_y_cm}, ${p.posisi_z_cm}`,
+              `${p.dimensi_l_cm} x ${p.dimensi_w_cm} x ${p.dimensi_h_cm}`,
+              p.is_diputar ? "Ya" : "Tidak",
+              p.instruksi_operator ?? "",
+            ])
+          : [["-", "", "Belum ada hasil penataan", "-", "-", "-", "-", "-"]],
+      theme: "grid",
+      headStyles: { fillColor: [15, 45, 70] },
+      styles: { fontSize: 7, cellPadding: 1.8, valign: "middle" },
+      columnStyles: {
+        0: { cellWidth: 10, halign: "center" },
+        1: { cellWidth: 14, halign: "center" },
+        2: { cellWidth: 42 },
+        6: { cellWidth: 14, halign: "center" },
+        7: { cellWidth: 82 },
+      },
+      didDrawCell: (data) => drawSwatchCell(doc, data, 1, stepSwatches),
+    });
+    nextY =
+      (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ??
+      nextY + 24;
+  }
+
+  // 3. Per Grup Zona
+  if (sections.group) {
+    ensureSectionSpace(80);
+    doc.setFontSize(10);
+    doc.setTextColor(15, 45, 70);
+    doc.text("3. Per Grup Zona & Sisi Kontainer", 14, nextY + 6);
+
+    const groups = new Map<string, PlacementRow[]>();
+    for (const p of placements) {
+      const key = `${p.zona_kedalaman ?? "Umum"} | Sisi ${p.sisi_posisi ?? "Tengah"}`;
+      const list = groups.get(key) ?? [];
+      list.push(p);
+      groups.set(key, list);
+    }
+
+    const groupSwatches: Array<string | null> = [];
+    const groupRows: string[][] = [];
+    for (const [label, rows] of groups.entries()) {
+      const totalKg = rows.reduce((s, r) => s + (Number(r.berat_kg) || 0), 0);
+      groupSwatches.push(null);
+      groupRows.push([
+        label,
+        `${rows.length} unit`,
         "",
-        item.sku,
-        item.namaBarang,
-        `QTY ${item.qty}`,
-        item.totalBeratKg.toFixed(1),
-        `${item.zonaList.join(" -> ")} / ${item.sisiLabel}`,
-        item.catatanLabel,
+        `Total ${totalKg.toFixed(1)} kg`,
+        "-",
+        "-",
+        "-",
       ]);
+      for (const r of rows) {
+        groupSwatches.push(normalizeHex(r.warna_hex));
+        groupRows.push([
+          "",
+          `#${r.urutan_muat}`,
+          "",
+          `${r.sku} - ${r.nama_barang}`,
+          `${r.posisi_x_cm}, ${r.posisi_y_cm}, ${r.posisi_z_cm}`,
+          `${r.dimensi_l_cm} x ${r.dimensi_w_cm} x ${r.dimensi_h_cm}`,
+          r.is_diputar ? "Diputar" : "Standar",
+        ]);
+      }
+    }
+
+    autoTable(doc, {
+      startY: nextY + 9,
+      head: [
+        [
+          "Zona & Sisi",
+          "Langkah",
+          "Warna",
+          "SKU / Barang",
+          "Posisi X,Y,Z (cm)",
+          "Ukuran P,L,T (cm)",
+          "Rotasi",
+        ],
+      ],
+      body:
+        groupRows.length > 0
+          ? groupRows
+          : [["-", "-", "", "Belum ada hasil penataan", "-", "-", "-"]],
+      theme: "grid",
+      headStyles: { fillColor: [22, 22, 22] },
+      styles: { fontSize: 7.5, cellPadding: 2, valign: "middle" },
+      columnStyles: {
+        0: { cellWidth: 52, fontStyle: "bold" },
+        1: { cellWidth: 18, halign: "center" },
+        2: { cellWidth: 14, halign: "center" },
+        4: { cellWidth: 32 },
+        5: { cellWidth: 32 },
+        6: { cellWidth: 20, halign: "center" },
+      },
+      didParseCell: (data) => {
+        if (data.section === "body" && groupSwatches[data.row.index] === null && groupRows.length > 0) {
+          data.cell.styles.fillColor = [244, 244, 244];
+          data.cell.styles.fontStyle = "bold";
+        }
+      },
+      didDrawCell: (data) => drawSwatchCell(doc, data, 2, groupSwatches),
     });
   }
-
-  autoTable(doc, {
-    startY: nextY + 9,
-    head: [
-      [
-        "Palet",
-        "Urutan Muat",
-        "Warna",
-        "SKU",
-        "Nama Barang",
-        "Qty",
-        "Berat (kg)",
-        "Zona / Sisi Tujuan",
-        "Catatan (Rotasi P/L/T)",
-      ],
-    ],
-    body:
-      pdfRows.length > 0
-        ? pdfRows
-        : [["-", "-", "", "-", "Belum ada hasil penataan", "-", "-", "-", "-"]],
-    theme: "grid",
-    headStyles: { fillColor: [194, 65, 12] },
-    styles: { fontSize: 7.5, cellPadding: 2, valign: "middle" },
-    columnStyles: {
-      0: { cellWidth: 17, fontStyle: "bold" },
-      1: { cellWidth: 25 },
-      2: { cellWidth: 13, halign: "center" },
-      3: { cellWidth: 24 },
-      5: { cellWidth: 16, halign: "right", fontStyle: "bold" },
-      6: { cellWidth: 17, halign: "right" },
-      7: { cellWidth: 42 },
-      8: { cellWidth: 52 },
-    },
-    didDrawCell: (data) => {
-      if (data.section === "body" && data.column.index === 2 && rowSwatches.length > 0) {
-        const hex = rowSwatches[data.row.index] ?? "#0F2D46";
-        const [r, g, b] = hexToRgb(hex);
-        const padX = 2.5;
-        const padY = 1.6;
-        const sw = Math.max(data.cell.width - padX * 2, 4);
-        const sh = Math.max(data.cell.height - padY * 2, 3);
-        doc.setFillColor(r, g, b);
-        doc.setDrawColor(20, 25, 29);
-        doc.rect(data.cell.x + padX, data.cell.y + padY, sw, sh, "FD");
-      }
-    },
-  });
 
   const fileSafe = plan.nomor_rencana.replace(/[^A-Za-z0-9_-]/g, "_");
   doc.save(`Panduan_Penataan_${fileSafe}.pdf`);

@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { exportContainerVideoMp4 } from "@/lib/export-container-video";
-import { exportPlanToExcel, exportPlanToPdf } from "@/lib/export-report";
+import {
+  exportPlanToExcel,
+  exportPlanToPdf,
+  type PdfIncludeOptions,
+} from "@/lib/export-report";
 import {
   buildPalletPickingGuide,
   DEFAULT_ITEMS_PER_PALLET,
@@ -33,6 +37,12 @@ function ReportContent() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"excel" | "pdf" | "video" | null>(null);
   const [videoProgress, setVideoProgress] = useState(0);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [pdfOptions, setPdfOptions] = useState<PdfIncludeOptions>({
+    picking: true,
+    step: false,
+    group: false,
+  });
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -84,6 +94,15 @@ function ReportContent() {
     }
     void init();
   }, [initialPlanId, loadPlan]);
+
+  useEffect(() => {
+    if (!pdfModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPdfModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pdfModalOpen]);
 
   async function toggleChecklist(row: PlacementRow) {
     setUpdatingId(row.id);
@@ -270,17 +289,7 @@ function ReportContent() {
               <button
                 type="button"
                 disabled={exporting !== null}
-                onClick={() => {
-                  setExporting("pdf");
-                  setError(null);
-                  try {
-                    exportPlanToPdf(plan, details, placements);
-                  } catch {
-                    setError("Gagal membuat file PDF.");
-                  } finally {
-                    setExporting(null);
-                  }
-                }}
+                onClick={() => setPdfModalOpen(true)}
                 className="min-h-[44px] px-4 bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-medium transition-colors"
               >
                 {exporting === "pdf" ? "Merender PDF..." : "Export PDF Landscape"}
@@ -567,7 +576,7 @@ function ReportContent() {
                       : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
                   }`}
                 >
-                  Panduan Picking
+                  1. Panduan Picking
                 </button>
                 <button
                   type="button"
@@ -579,7 +588,7 @@ function ReportContent() {
                       : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
                   }`}
                 >
-                  Per Langkah
+                  2. Per Langkah
                 </button>
                 <button
                   type="button"
@@ -591,7 +600,7 @@ function ReportContent() {
                       : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
                   }`}
                 >
-                  Per Grup Zona
+                  3. Per Grup Zona
                 </button>
               </div>
             </div>
@@ -866,6 +875,107 @@ function ReportContent() {
             )}
           </section>
         </>
+      )}
+      {pdfModalOpen && plan && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pdf-export-title"
+          className="fixed inset-0 z-50 bg-[#161616]/65 flex items-center justify-center p-4"
+        >
+          <div className="bg-white border border-[#161616] w-full max-w-md overflow-hidden">
+            <div className="bg-[#161616] text-white px-5 py-4 border-b-2 border-[#c2410c]">
+              <h2 id="pdf-export-title" className="text-lg font-semibold text-white">
+                Pilih Isi Export PDF
+              </h2>
+              <p className="text-xs text-[#c6c6c6] mt-0.5">
+                Ringkasan, visualisasi 3D, dan barang tidak muat selalu disertakan.
+              </p>
+            </div>
+
+            <div className="p-5 space-y-2.5">
+              <label className="flex items-start gap-3 p-3 border border-[#e0e0e0] hover:bg-[#f4f4f4] min-h-[48px] transition-colors">
+                <input
+                  type="checkbox"
+                  checked={pdfOptions.picking}
+                  onChange={(e) =>
+                    setPdfOptions((prev) => ({ ...prev, picking: e.target.checked }))
+                  }
+                  className="w-5 h-5 mt-0.5 accent-[#c2410c]"
+                />
+                <div className="text-sm">
+                  <div className="font-semibold text-[#161616]">1. Panduan Picking</div>
+                  <div className="text-xs text-[#525252]">
+                    Resume per palet ({DEFAULT_ITEMS_PER_PALLET} barang/palet), QTY, zona, dan catatan rotasi.
+                  </div>
+                </div>
+              </label>
+
+              <label className="flex items-start gap-3 p-3 border border-[#e0e0e0] hover:bg-[#f4f4f4] min-h-[48px] transition-colors">
+                <input
+                  type="checkbox"
+                  checked={pdfOptions.step}
+                  onChange={(e) =>
+                    setPdfOptions((prev) => ({ ...prev, step: e.target.checked }))
+                  }
+                  className="w-5 h-5 mt-0.5 accent-[#c2410c]"
+                />
+                <div className="text-sm">
+                  <div className="font-semibold text-[#161616]">2. Per Langkah</div>
+                  <div className="text-xs text-[#525252]">
+                    Urutan muat detail tiap unit beserta koordinat (X, Y, Z) dan instruksi operator.
+                  </div>
+                </div>
+              </label>
+
+              <label className="flex items-start gap-3 p-3 border border-[#e0e0e0] hover:bg-[#f4f4f4] min-h-[48px] transition-colors">
+                <input
+                  type="checkbox"
+                  checked={pdfOptions.group}
+                  onChange={(e) =>
+                    setPdfOptions((prev) => ({ ...prev, group: e.target.checked }))
+                  }
+                  className="w-5 h-5 mt-0.5 accent-[#c2410c]"
+                />
+                <div className="text-sm">
+                  <div className="font-semibold text-[#161616]">3. Per Grup Zona</div>
+                  <div className="text-xs text-[#525252]">
+                    Daftar barang dikelompokkan per zona kedalaman dan sisi kontainer.
+                  </div>
+                </div>
+              </label>
+
+              <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-[#e0e0e0]">
+                <button
+                  type="button"
+                  onClick={() => setPdfModalOpen(false)}
+                  className="min-h-[44px] px-4 border border-[#161616] bg-white hover:bg-[#f4f4f4] text-[#161616] text-sm font-medium transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={exporting !== null}
+                  onClick={() => {
+                    setPdfModalOpen(false);
+                    setExporting("pdf");
+                    setError(null);
+                    try {
+                      exportPlanToPdf(plan, details, placements, pdfOptions);
+                    } catch {
+                      setError("Gagal membuat file PDF.");
+                    } finally {
+                      setExporting(null);
+                    }
+                  }}
+                  className="min-h-[44px] px-5 bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-medium transition-colors"
+                >
+                  Unduh PDF
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
