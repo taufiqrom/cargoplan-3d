@@ -313,6 +313,7 @@ export async function exportContainerVideoMp4(
       const muxer = new Muxer({
         target,
         fastStart: "in-memory",
+        firstTimestampBehavior: "offset",
         video: {
           codec: "avc",
           width,
@@ -324,6 +325,7 @@ export async function exportContainerVideoMp4(
       let encodeError: Error | null = null;
       let hasDecoderConfig = false;
       let isAnnexB = encoderConfig.avc?.format === "annexb";
+      let cachedAvcC: Uint8Array | null = null;
 
       encoder = new VideoEncoder({
         output: (chunk, meta) => {
@@ -347,18 +349,23 @@ export async function exportContainerVideoMp4(
 
             if (avcC) {
               isAnnexB = true;
-              hasDecoderConfig = true;
+              cachedAvcC = avcC;
             }
 
             if (avcc.length === 0) return;
 
-            const chunkMeta: EncodedVideoChunkMetadata | undefined = avcC
+            const activeAvcC = !hasDecoderConfig ? (avcC ?? cachedAvcC) : null;
+            if (activeAvcC) {
+              hasDecoderConfig = true;
+            }
+
+            const chunkMeta: EncodedVideoChunkMetadata | undefined = activeAvcC
               ? {
                   decoderConfig: {
                     codec: encoderConfig.codec,
                     codedWidth: width,
                     codedHeight: height,
-                    description: avcC,
+                    description: activeAvcC,
                   },
                 }
               : safeMeta;
