@@ -195,6 +195,25 @@ function sanitizeMetaColorSpace(
   };
 }
 
+function computeVideoTiming(unitCount: number): {
+  durationSec: number;
+  loadPhaseEnd: number;
+} {
+  const n = Math.max(1, unitCount);
+  const loadSec =
+    n <= 15
+      ? Math.max(12, n * 1.1)
+      : n <= 40
+        ? n * 0.75
+        : Math.min(45, n <= 100 ? n * 0.5 : n * 0.35);
+  const holdSec = 5;
+  const durationSec = Math.round(loadSec + holdSec);
+  return {
+    durationSec,
+    loadPhaseEnd: Math.min(0.92, loadSec / durationSec),
+  };
+}
+
 async function pickSupportedVideoEncoderConfig(
   width: number,
   height: number,
@@ -216,7 +235,7 @@ async function pickSupportedVideoEncoderConfig(
         codec,
         width,
         height,
-        bitrate: 4_500_000,
+        bitrate: 3_000_000,
         framerate: fps,
         latencyMode: "realtime",
         ...v,
@@ -260,9 +279,9 @@ export async function exportContainerVideoMp4(
   const width = options.width ?? DEFAULT_WIDTH;
   const height = options.height ?? DEFAULT_HEIGHT;
   const fps = options.fps ?? DEFAULT_FPS;
-  const autoDuration =
-    options.placements.length <= 15 ? 8 : options.placements.length <= 60 ? 10 : 12;
-  const durationSec = options.durationSec ?? autoDuration;
+  const timing = computeVideoTiming(options.placements.length);
+  const durationSec = options.durationSec ?? timing.durationSec;
+  const loadPhaseEnd = options.durationSec ? 0.8 : timing.loadPhaseEnd;
   const totalFrames = Math.max(1, Math.round(fps * durationSec));
 
   const encoderConfig = await pickSupportedVideoEncoderConfig(width, height, fps);
@@ -319,7 +338,6 @@ export async function exportContainerVideoMp4(
   const statsText = statParts.join(" | ");
 
   const dropHeightMax = Math.min(H * 0.35, 65);
-  const loadPhaseEnd = 0.78;
   const totalUnits = boxEntries.length;
 
   const renderFrameAt = (progressRatio: number) => {
@@ -576,7 +594,7 @@ export async function exportContainerVideoMp4(
     const chunks: BlobPart[] = [];
     const recorder = new MediaRecorder(stream, {
       mimeType: activeRecorderMime,
-      videoBitsPerSecond: 4_000_000,
+      videoBitsPerSecond: 3_000_000,
     });
 
     await new Promise<void>((resolve, reject) => {
