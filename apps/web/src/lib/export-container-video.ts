@@ -25,11 +25,13 @@ const DEFAULT_HEIGHT = 720;
 const DEFAULT_FPS = 30;
 const DEFAULT_DURATION_SEC = 8;
 
+// Prefer Baseline profiles (no B-frames by H.264 spec) so DTS stays strictly monotonic.
 const H264_CODECS = [
-  "avc1.640028", // High Profile L4.0
+  "avc1.42e01f", // Constrained Baseline L3.1 (720p30, widest browser & OpenH264 support)
+  "avc1.42001f", // Baseline L3.1
+  "avc1.420028", // Baseline L4.0
   "avc1.4d002a", // Main Profile L4.2
-  "avc1.42001f", // Baseline Profile L3.1
-  "avc1.42E01E", // Constrained Baseline L3.0
+  "avc1.640028", // High Profile L4.0
 ];
 
 const MEDIA_RECORDER_MP4_TYPES = [
@@ -184,6 +186,7 @@ async function pickSupportedVideoEncoderConfig(
         height,
         bitrate: 4_500_000,
         framerate: fps,
+        latencyMode: "realtime",
         ...v,
       };
       try {
@@ -327,18 +330,32 @@ export async function exportContainerVideoMp4(
       let isAnnexB = encoderConfig.avc?.format === "annexb";
       let cachedAvcC: Uint8Array | null = null;
 
+      let lastTimestampUs = -1;
+      let nonMonotonicDetected = false;
+
       encoder = new VideoEncoder({
         output: (chunk, meta) => {
           try {
+            if (nonMonotonicDetected) return;
             const safeMeta = sanitizeMetaColorSpace(meta);
             if (safeMeta?.decoderConfig?.description) {
               hasDecoderConfig = true;
               isAnnexB = false;
+              if (chunk.timestamp <= lastTimestampUs) {
+                nonMonotonicDetected = true;
+                return;
+              }
+              lastTimestampUs = chunk.timestamp;
               muxer.addVideoChunk(chunk, safeMeta);
               return;
             }
 
             if (hasDecoderConfig && !isAnnexB) {
+              if (chunk.timestamp <= lastTimestampUs) {
+                nonMonotonicDetected = true;
+                return;
+              }
+              lastTimestampUs = chunk.timestamp;
               muxer.addVideoChunk(chunk, safeMeta);
               return;
             }
@@ -353,6 +370,12 @@ export async function exportContainerVideoMp4(
             }
 
             if (avcc.length === 0) return;
+
+            if (chunk.timestamp <= lastTimestampUs) {
+              nonMonotonicDetected = true;
+              return;
+            }
+            lastTimestampUs = chunk.timestamp;
 
             const activeAvcC = !hasDecoderConfig ? (avcC ?? cachedAvcC) : null;
             if (activeAvcC) {
@@ -389,6 +412,7 @@ export async function exportContainerVideoMp4(
 
       for (let i = 0; i < totalFrames; i++) {
         if (encodeError) throw encodeError;
+        if (nonMonotonicDetected) break;
         renderFrameAt(i / totalFrames);
 
         const videoFrame = new VideoFrame(compositeCanvas, {
@@ -422,7 +446,7 @@ export async function exportContainerVideoMp4(
       await encoder.flush();
       if (encodeError) throw encodeError;
 
-      if (hasDecoderConfig) {
+      if (hasDecoderConfig && !nonMonotonicDetected) {
         muxer.finalize();
         downloadBlob(new Blob([target.buffer], { type: "video/mp4" }), outFileName);
         muxedOk = true;
@@ -433,7 +457,9 @@ export async function exportContainerVideoMp4(
       const fallbackMime = pickSupportedMediaRecorderMp4Type();
       if (!fallbackMime) {
         throw new Error(
-          "Browser tidak menyertakan metadata decoder H.264 (SPS/PPS) untuk membuat MP4. Coba gunakan Chrome atau Edge terbaru."
+          nonMonotonicDetected
+            ? "Encoder H.264 browser menghasilkan frame tidak berurutan (B-frame). Coba gunakan Chrome atau Edge terbaru."
+            : "Browser tidak menyertakan metadata decoder H.264 (SPS/PPS) untuk membuat MP4. Coba gunakan Chrome atau Edge terbaru."
         );
       }
       // Fall through to MediaRecorder fallback below.
