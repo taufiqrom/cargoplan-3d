@@ -1,7 +1,10 @@
 import ExcelJS from "exceljs";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { buildPickingSequence } from "./picking-sequence";
+import {
+  buildPalletPickingGuide,
+  DEFAULT_ITEMS_PER_PALLET,
+} from "./picking-sequence";
 import { renderContainerSnapshots } from "./render-container-snapshot";
 import type { DetailRencanaMuatan, PlacementRow, RencanaMuatan } from "./types";
 
@@ -160,44 +163,41 @@ export async function exportPlanToExcel(
     }
   }
 
-  // 4. Runtutan_Picking (urutan pengambilan barang mengikuti posisi peletakan)
-  const pickingBatches = buildPickingSequence(placements);
-  const wsPicking = wb.addWorksheet("Runtutan_Picking");
+  // 4. Panduan_Picking (resume picking per palet, asumsi 1 palet = 10 barang)
+  const pallets = buildPalletPickingGuide(placements, DEFAULT_ITEMS_PER_PALLET);
+  const wsPicking = wb.addWorksheet("Panduan_Picking");
   wsPicking.columns = [
-    { header: "No_Pick", key: "pick", width: 10 },
+    { header: "Palet", key: "palet", width: 12 },
     { header: "Urutan_Muat", key: "urutan", width: 14 },
     { header: "Warna_Produk", key: "warna", width: 15 },
     { header: "SKU", key: "sku", width: 20 },
-    { header: "Nama_Barang", key: "nama", width: 28 },
-    { header: "Qty_Pick", key: "qty", width: 10 },
-    { header: "Berat_Total_kg", key: "berat", width: 15 },
-    { header: "Zona_Kedalaman", key: "zona", width: 24 },
+    { header: "Nama_Barang", key: "nama", width: 30 },
+    { header: "QTY", key: "qty", width: 10 },
+    { header: "Berat_kg", key: "berat", width: 12 },
+    { header: "Zona_Tujuan", key: "zona", width: 26 },
     { header: "Sisi", key: "sisi", width: 18 },
-    { header: "Rentang_Posisi", key: "posisi", width: 22 },
-    { header: "Keterangan", key: "ket", width: 24 },
+    { header: "Keterangan", key: "ket", width: 16 },
   ];
   styleHeaderRow(wsPicking.getRow(1));
-  if (pickingBatches.length === 0) {
+  if (pallets.length === 0) {
     wsPicking.addRow({ nama: "Belum ada hasil penataan" });
   } else {
-    for (const b of pickingBatches) {
-      const notes: string[] = [];
-      if (b.hasFragile) notes.push("RAPUH");
-      if (b.hasRotated) notes.push("Ada rotasi 3D");
-      const row = wsPicking.addRow({
-        pick: b.pickOrder,
-        urutan: safeCell(b.orderRangeLabel),
-        warna: normalizeHex(b.warnaHex),
-        sku: safeCell(b.sku),
-        nama: safeCell(b.namaBarang),
-        qty: b.qty,
-        berat: b.totalBeratKg,
-        zona: safeCell(b.zonaKedalaman),
-        sisi: safeCell(b.sisiLabel),
-        posisi: safeCell(`${b.xRangeLabel}, ${b.zRangeLabel}`),
-        ket: safeCell(notes.join(", ") || "Standar"),
+    for (const pallet of pallets) {
+      pallet.items.forEach((item, idx) => {
+        const row = wsPicking.addRow({
+          palet: idx === 0 ? `Palet ${pallet.palletNumber}` : "",
+          urutan: idx === 0 ? safeCell(pallet.orderRangeLabel) : "",
+          warna: normalizeHex(item.warnaHex),
+          sku: safeCell(item.sku),
+          nama: safeCell(item.namaBarang),
+          qty: item.qty,
+          berat: item.totalBeratKg,
+          zona: safeCell(item.zonaList.join(" -> ")),
+          sisi: safeCell(item.sisiLabel),
+          ket: item.hasFragile ? "RAPUH" : "Standar",
+        });
+        paintColorCell(row.getCell("warna"), item.warnaHex);
       });
-      paintColorCell(row.getCell("warna"), b.warnaHex);
     }
   }
 
@@ -396,125 +396,74 @@ export function exportPlanToPdf(
       nextY + 24;
   }
 
-  // Put field guide table on a clean page if page 1 already contains the 3D render
+  // Replace detailed placement table with concise Panduan Picking per pallet (10 items/pallet).
   if (nextY > 130) {
     doc.addPage();
     nextY = 10;
   }
 
-  const pickingBatches = buildPickingSequence(placements);
-  if (pickingBatches.length > 0) {
-    doc.setFontSize(10);
-    doc.setTextColor(15, 45, 70);
-    doc.text("Runtutan Picking Barang (Sesuai Posisi Peletakan)", 14, nextY + 6);
-
-    const pickColors = pickingBatches.map((b) => normalizeHex(b.warnaHex));
-    autoTable(doc, {
-      startY: nextY + 9,
-      head: [
-        [
-          "Pick",
-          "Urutan Muat",
-          "Warna",
-          "SKU / Barang",
-          "Qty",
-          "Berat (kg)",
-          "Zona & Sisi Tujuan",
-          "Rentang Posisi",
-          "Catatan",
-        ],
-      ],
-      body: pickingBatches.map((b) => {
-        const flags: string[] = [];
-        if (b.hasFragile) flags.push("RAPUH");
-        if (b.hasRotated) flags.push("Rotasi 3D");
-        return [
-          `P${b.pickOrder}`,
-          b.orderRangeLabel,
-          "",
-          `${b.sku} - ${b.namaBarang}`,
-          `${b.qty}`,
-          b.totalBeratKg.toFixed(1),
-          `${b.zonaKedalaman} / ${b.sisiLabel}`,
-          `${b.xRangeLabel}, ${b.zRangeLabel}`,
-          flags.join(", ") || "Standar",
-        ];
-      }),
-      theme: "grid",
-      headStyles: { fillColor: [194, 65, 12] },
-      styles: { fontSize: 7.5, cellPadding: 2, valign: "middle" },
-      columnStyles: {
-        0: { cellWidth: 13, halign: "center" },
-        1: { cellWidth: 22, halign: "center" },
-        2: { cellWidth: 15, halign: "center" },
-        4: { cellWidth: 13, halign: "right" },
-        5: { cellWidth: 19, halign: "right" },
-      },
-      didDrawCell: (data) => {
-        if (data.section === "body" && data.column.index === 2) {
-          const hex = pickColors[data.row.index] ?? "#0F2D46";
-          const [r, g, b] = hexToRgb(hex);
-          const padX = 2.2;
-          const padY = 1.6;
-          const sw = Math.max(data.cell.width - padX * 2, 4);
-          const sh = Math.max(data.cell.height - padY * 2, 3);
-          doc.setFillColor(r, g, b);
-          doc.setDrawColor(20, 25, 29);
-          doc.rect(data.cell.x + padX, data.cell.y + padY, sw, sh, "FD");
-        }
-      },
-    });
-    nextY =
-      (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ??
-      nextY + 24;
-
-    if (nextY > 140) {
-      doc.addPage();
-      nextY = 10;
-    }
-  }
-
+  const pallets = buildPalletPickingGuide(placements, DEFAULT_ITEMS_PER_PALLET);
   doc.setFontSize(10);
   doc.setTextColor(15, 45, 70);
-  doc.text("Panduan Penataan Lapangan (Urutan Muat)", 14, nextY + 6);
+  doc.text(
+    `Panduan Picking (1 Palet = ${DEFAULT_ITEMS_PER_PALLET} Barang, sesuai urutan muat)`,
+    14,
+    nextY + 6
+  );
 
-  const placementColors = placements.map((p) => normalizeHex(p.warna_hex));
+  const rowSwatches: string[] = [];
+  const pdfRows: string[][] = [];
+  for (const pallet of pallets) {
+    pallet.items.forEach((item, idx) => {
+      rowSwatches.push(normalizeHex(item.warnaHex));
+      pdfRows.push([
+        idx === 0 ? `Palet ${pallet.palletNumber}` : "",
+        idx === 0 ? `${pallet.orderRangeLabel} (${pallet.totalQty} unit)` : "",
+        "",
+        item.sku,
+        item.namaBarang,
+        `QTY ${item.qty}`,
+        item.totalBeratKg.toFixed(1),
+        `${item.zonaList.join(" -> ")} / ${item.sisiLabel}`,
+        item.hasFragile ? "RAPUH" : "Standar",
+      ]);
+    });
+  }
 
   autoTable(doc, {
     startY: nextY + 9,
     head: [
       [
-        "No",
+        "Palet",
+        "Urutan Muat",
         "Warna",
+        "SKU",
         "Nama Barang",
-        "Zona / Sisi",
-        "Posisi X,Y,Z (cm)",
-        "Ukuran P,L,T (cm)",
-        "Rotasi",
-        "Instruksi Operator",
+        "Qty",
+        "Berat (kg)",
+        "Zona / Sisi Tujuan",
+        "Catatan",
       ],
     ],
-    body: placements.map((p) => [
-      String(p.urutan_muat),
-      "", // painted as solid swatch in didDrawCell
-      p.nama_barang,
-      `${p.zona_kedalaman ?? "-"} / ${p.sisi_posisi ?? "-"}`,
-      `${p.posisi_x_cm}, ${p.posisi_y_cm}, ${p.posisi_z_cm}`,
-      `${p.dimensi_l_cm} x ${p.dimensi_w_cm} x ${p.dimensi_h_cm}`,
-      p.is_diputar ? "Ya" : "Tidak",
-      p.instruksi_operator ?? "",
-    ]),
+    body:
+      pdfRows.length > 0
+        ? pdfRows
+        : [["-", "-", "", "-", "Belum ada hasil penataan", "-", "-", "-", "-"]],
     theme: "grid",
-    headStyles: { fillColor: [15, 45, 70] },
-    styles: { fontSize: 7.5, cellPadding: 2, valign: "middle" },
+    headStyles: { fillColor: [194, 65, 12] },
+    styles: { fontSize: 8, cellPadding: 2.2, valign: "middle" },
     columnStyles: {
-      0: { cellWidth: 10, halign: "center" },
-      1: { cellWidth: 18, halign: "center" },
-      7: { cellWidth: 88 },
+      0: { cellWidth: 20, fontStyle: "bold" },
+      1: { cellWidth: 30 },
+      2: { cellWidth: 16, halign: "center" },
+      3: { cellWidth: 28 },
+      5: { cellWidth: 18, halign: "right", fontStyle: "bold" },
+      6: { cellWidth: 20, halign: "right" },
+      8: { cellWidth: 18, halign: "center" },
     },
     didDrawCell: (data) => {
-      if (data.section === "body" && data.column.index === 1) {
-        const hex = placementColors[data.row.index] ?? "#0F2D46";
+      if (data.section === "body" && data.column.index === 2 && rowSwatches.length > 0) {
+        const hex = rowSwatches[data.row.index] ?? "#0F2D46";
         const [r, g, b] = hexToRgb(hex);
         const padX = 2.5;
         const padY = 1.6;

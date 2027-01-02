@@ -1,22 +1,32 @@
 import type { PlacementRow } from "./types";
 
-export interface PickingBatch {
-  pickOrder: number;
+export const DEFAULT_ITEMS_PER_PALLET = 10;
+
+export interface PalletPickItem {
   sku: string;
   namaBarang: string;
   warnaHex: string;
-  zonaKedalaman: string;
+  qty: number;
+  totalBeratKg: number;
+  firstOrder: number;
+  orderNumbers: number[];
+  hasFragile: boolean;
+  zonaList: string[];
   sisiLabel: string;
+  checkedCount: number;
+}
+
+export interface PalletPickGroup {
+  palletNumber: number;
   startOrder: number;
   endOrder: number;
   orderRangeLabel: string;
-  qty: number;
+  totalQty: number;
   totalBeratKg: number;
-  hasFragile: boolean;
-  hasRotated: boolean;
-  xRangeLabel: string;
-  zRangeLabel: string;
+  zonaSummary: string;
+  sisiLabel: string;
   checkedCount: number;
+  items: PalletPickItem[];
   placements: PlacementRow[];
 }
 
@@ -26,75 +36,85 @@ const SIDE_ORDER: Record<string, number> = {
   Kanan: 2,
 };
 
-function formatRange(minVal: number, maxVal: number, unit: string): string {
-  const a = Math.round(minVal);
-  const b = Math.round(maxVal);
-  return a === b ? `${a} ${unit}` : `${a}-${b} ${unit}`;
+function sortSides(items: PlacementRow[]): string {
+  const uniqueSides = Array.from(
+    new Set(items.map((i) => i.sisi_posisi?.trim()).filter((s): s is string => Boolean(s)))
+  ).sort((a, b) => (SIDE_ORDER[a] ?? 99) - (SIDE_ORDER[b] ?? 99));
+  return uniqueSides.length > 0 ? uniqueSides.join(", ") : "-";
+}
+
+function uniqueZones(items: PlacementRow[]): string[] {
+  return Array.from(
+    new Set(items.map((i) => i.zona_kedalaman?.trim() || "Umum"))
+  );
 }
 
 /**
- * Groups placements into sequential picking batches following exact loading order
- * (inner wall X=0 toward rear doors X=L, bottom Z=0 to top).
- * A new batch starts whenever SKU or depth zone changes so warehouse staff pick
- * and stage cargo in the order it enters the container.
+ * Splits placements into fixed-size pallets (default 10 units per pallet) following
+ * exact loading order (`urutan_muat` ascending: inner wall toward rear door).
+ * Within each pallet, identical SKUs are aggregated into summary picking lines.
  */
-export function buildPickingSequence(placements: PlacementRow[]): PickingBatch[] {
+export function buildPalletPickingGuide(
+  placements: PlacementRow[],
+  itemsPerPallet: number = DEFAULT_ITEMS_PER_PALLET
+): PalletPickGroup[] {
   if (placements.length === 0) return [];
 
+  const capacity = Math.max(1, Math.floor(itemsPerPallet));
   const sorted = [...placements].sort((a, b) => a.urutan_muat - b.urutan_muat);
-  const runs: PlacementRow[][] = [];
+  const pallets: PalletPickGroup[] = [];
 
-  for (const p of sorted) {
-    const zone = p.zona_kedalaman?.trim() || "Umum";
-    const prevRun = runs[runs.length - 1];
-    const prevItem = prevRun?.[prevRun.length - 1];
-    const prevZone = prevItem?.zona_kedalaman?.trim() || "Umum";
+  for (let i = 0; i < sorted.length; i += capacity) {
+    const chunk = sorted.slice(i, i + capacity);
+    const first = chunk[0];
+    const last = chunk[chunk.length - 1];
 
-    if (prevRun && prevItem && prevItem.sku === p.sku && prevZone === zone) {
-      prevRun.push(p);
-    } else {
-      runs.push([p]);
+    const itemMap = new Map<string, PlacementRow[]>();
+    for (const p of chunk) {
+      const list = itemMap.get(p.sku) ?? [];
+      list.push(p);
+      itemMap.set(p.sku, list);
     }
-  }
 
-  return runs.map((items, idx) => {
-    const first = items[0];
-    const last = items[items.length - 1];
-    const zone = first.zona_kedalaman?.trim() || "Umum";
-
-    const uniqueSides = Array.from(
-      new Set(items.map((i) => i.sisi_posisi?.trim()).filter((s): s is string => Boolean(s)))
-    ).sort((a, b) => (SIDE_ORDER[a] ?? 99) - (SIDE_ORDER[b] ?? 99));
-
-    const minX = Math.min(...items.map((i) => Number(i.posisi_x_cm) || 0));
-    const maxX = Math.max(...items.map((i) => (Number(i.posisi_x_cm) || 0) + (Number(i.dimensi_l_cm) || 0)));
-    const minZ = Math.min(...items.map((i) => Number(i.posisi_z_cm) || 0));
-    const maxZ = Math.max(...items.map((i) => Number(i.posisi_z_cm) || 0));
+    const items: PalletPickItem[] = Array.from(itemMap.values()).map((rows) => {
+      const head = rows[0];
+      const totalBeratKg =
+        Math.round(rows.reduce((sum, r) => sum + (Number(r.berat_kg) || 0), 0) * 100) / 100;
+      return {
+        sku: head.sku,
+        namaBarang: head.nama_barang,
+        warnaHex: head.warna_hex,
+        qty: rows.length,
+        totalBeratKg,
+        firstOrder: head.urutan_muat,
+        orderNumbers: rows.map((r) => r.urutan_muat),
+        hasFragile: rows.some((r) => r.is_fragile),
+        zonaList: uniqueZones(rows),
+        sisiLabel: sortSides(rows),
+        checkedCount: rows.filter((r) => r.sudah_dimuat_lapangan).length,
+      };
+    });
 
     const totalBeratKg =
-      Math.round(items.reduce((sum, i) => sum + (Number(i.berat_kg) || 0), 0) * 100) / 100;
+      Math.round(chunk.reduce((sum, r) => sum + (Number(r.berat_kg) || 0), 0) * 100) / 100;
 
-    return {
-      pickOrder: idx + 1,
-      sku: first.sku,
-      namaBarang: first.nama_barang,
-      warnaHex: first.warna_hex,
-      zonaKedalaman: zone,
-      sisiLabel: uniqueSides.length > 0 ? uniqueSides.join(", ") : "-",
+    pallets.push({
+      palletNumber: pallets.length + 1,
       startOrder: first.urutan_muat,
       endOrder: last.urutan_muat,
       orderRangeLabel:
         first.urutan_muat === last.urutan_muat
           ? `#${first.urutan_muat}`
           : `#${first.urutan_muat}-#${last.urutan_muat}`,
-      qty: items.length,
+      totalQty: chunk.length,
       totalBeratKg,
-      hasFragile: items.some((i) => i.is_fragile),
-      hasRotated: items.some((i) => i.is_diputar),
-      xRangeLabel: `X ${formatRange(minX, maxX, "cm")}`,
-      zRangeLabel: `Z ${formatRange(minZ, maxZ, "cm")}`,
-      checkedCount: items.filter((i) => i.sudah_dimuat_lapangan).length,
-      placements: items,
-    };
-  });
+      zonaSummary: uniqueZones(chunk).join(" -> "),
+      sisiLabel: sortSides(chunk),
+      checkedCount: chunk.filter((r) => r.sudah_dimuat_lapangan).length,
+      items,
+      placements: chunk,
+    });
+  }
+
+  return pallets;
 }

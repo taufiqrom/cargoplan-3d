@@ -1,5 +1,6 @@
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import * as THREE from "three";
+import { annexBChunkToAvcc } from "./h264-avcc";
 import {
   buildContainerScene,
   type ContainerDimensionsInput,
@@ -145,6 +146,21 @@ function computeOrbitCamera(
   return { target, radius, elevationY, startAngle, fovDeg };
 }
 
+function sanitizeMetaColorSpace(
+  meta: EncodedVideoChunkMetadata | undefined
+): EncodedVideoChunkMetadata | undefined {
+  if (!meta?.decoderConfig) return undefined;
+  const cs = meta.decoderConfig.colorSpace;
+  const hasFullCs = Boolean(cs?.primaries && cs?.transfer && cs?.matrix);
+  return {
+    ...meta,
+    decoderConfig: {
+      ...meta.decoderConfig,
+      colorSpace: hasFullCs ? cs : undefined,
+    },
+  };
+}
+
 async function pickSupportedVideoEncoderConfig(
   width: number,
   height: number,
@@ -153,30 +169,31 @@ async function pickSupportedVideoEncoderConfig(
   if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") {
     return null;
   }
+  const variants: Array<Pick<VideoEncoderConfig, "avc" | "hardwareAcceleration">> = [
+    { avc: { format: "avc" }, hardwareAcceleration: "prefer-hardware" },
+    { avc: { format: "avc" }, hardwareAcceleration: "no-preference" },
+    { avc: { format: "annexb" }, hardwareAcceleration: "no-preference" },
+    { hardwareAcceleration: "no-preference" },
+  ];
+
   for (const codec of H264_CODECS) {
-    const config: VideoEncoderConfig = {
-      codec,
-      width,
-      height,
-      bitrate: 4_500_000,
-      framerate: fps,
-      hardwareAcceleration: "prefer-hardware",
-    };
-    try {
-      const support = await VideoEncoder.isConfigSupported(config);
-      if (support.supported) return support.config ?? config;
-    } catch {
-      // Try next profile.
-    }
-    const swConfig: VideoEncoderConfig = {
-      ...config,
-      hardwareAcceleration: "no-preference",
-    };
-    try {
-      const support = await VideoEncoder.isConfigSupported(swConfig);
-      if (support.supported) return support.config ?? swConfig;
-    } catch {
-      // Try next profile.
+    for (const v of variants) {
+      const config: VideoEncoderConfig = {
+        codec,
+        width,
+        height,
+        bitrate: 4_500_000,
+        framerate: fps,
+        ...v,
+      };
+      try {
+        const support = await VideoEncoder.isConfigSupported(config);
+        if (support.supported) {
+          return support.config ? { ...config, ...support.config } : config;
+        }
+      } catch {
+        // Try next profile/variant.
+      }
     }
   }
   return null;
@@ -291,6 +308,7 @@ export async function exportContainerVideoMp4(
     const outFileName = `Video_3D_${sanitizeFileName(options.fileNameBase)}.mp4`;
 
     if (encoderConfig) {
+      let muxedOk = false;
       const target = new ArrayBufferTarget();
       const muxer = new Muxer({
         target,
@@ -302,16 +320,66 @@ export async function exportContainerVideoMp4(
         },
       });
 
+      const frameDurationUs = Math.round(1_000_000 / fps);
       let encodeError: Error | null = null;
+      let hasDecoderConfig = false;
+      let isAnnexB = encoderConfig.avc?.format === "annexb";
+
       encoder = new VideoEncoder({
-        output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+        output: (chunk, meta) => {
+          try {
+            const safeMeta = sanitizeMetaColorSpace(meta);
+            if (safeMeta?.decoderConfig?.description) {
+              hasDecoderConfig = true;
+              isAnnexB = false;
+              muxer.addVideoChunk(chunk, safeMeta);
+              return;
+            }
+
+            if (hasDecoderConfig && !isAnnexB) {
+              muxer.addVideoChunk(chunk, safeMeta);
+              return;
+            }
+
+            const raw = new Uint8Array(chunk.byteLength);
+            chunk.copyTo(raw);
+            const { avcc, avcC } = annexBChunkToAvcc(raw);
+
+            if (avcC) {
+              isAnnexB = true;
+              hasDecoderConfig = true;
+            }
+
+            if (avcc.length === 0) return;
+
+            const chunkMeta: EncodedVideoChunkMetadata | undefined = avcC
+              ? {
+                  decoderConfig: {
+                    codec: encoderConfig.codec,
+                    codedWidth: width,
+                    codedHeight: height,
+                    description: avcC,
+                  },
+                }
+              : safeMeta;
+
+            muxer.addVideoChunkRaw(
+              avcc,
+              chunk.type,
+              chunk.timestamp,
+              chunk.duration ?? frameDurationUs,
+              chunkMeta
+            );
+          } catch (err) {
+            encodeError = err instanceof Error ? err : new Error(String(err));
+          }
+        },
         error: (err) => {
           encodeError = err instanceof Error ? err : new Error(String(err));
         },
       });
       encoder.configure(encoderConfig);
 
-      const frameDurationUs = Math.round(1_000_000 / fps);
       for (let i = 0; i < totalFrames; i++) {
         if (encodeError) throw encodeError;
         renderFrameAt(i / totalFrames);
@@ -345,16 +413,36 @@ export async function exportContainerVideoMp4(
 
       if (encodeError) throw encodeError;
       await encoder.flush();
-      muxer.finalize();
-      downloadBlob(new Blob([target.buffer], { type: "video/mp4" }), outFileName);
-      return;
+      if (encodeError) throw encodeError;
+
+      if (hasDecoderConfig) {
+        muxer.finalize();
+        downloadBlob(new Blob([target.buffer], { type: "video/mp4" }), outFileName);
+        muxedOk = true;
+      }
+
+      if (muxedOk) return;
+
+      const fallbackMime = pickSupportedMediaRecorderMp4Type();
+      if (!fallbackMime) {
+        throw new Error(
+          "Browser tidak menyertakan metadata decoder H.264 (SPS/PPS) untuk membuat MP4. Coba gunakan Chrome atau Edge terbaru."
+        );
+      }
+      // Fall through to MediaRecorder fallback below.
     }
 
-    // Fallback: MediaRecorder with native MP4 support (works on plain HTTP LAN in Chrome/Edge/Safari).
+    // Fallback: MediaRecorder with native MP4 support (works on plain HTTP LAN or browsers omitting decoderConfig).
+    const activeRecorderMime = recorderMime ?? pickSupportedMediaRecorderMp4Type();
+    if (!activeRecorderMime) {
+      throw new Error(
+        "Browser atau koneksi ini tidak mendukung ekspor MP4 langsung. Gunakan Chrome/Edge terbaru atau akses melalui localhost/HTTPS."
+      );
+    }
     const stream = compositeCanvas.captureStream(fps);
     const chunks: BlobPart[] = [];
     const recorder = new MediaRecorder(stream, {
-      mimeType: recorderMime!,
+      mimeType: activeRecorderMime,
       videoBitsPerSecond: 4_000_000,
     });
 

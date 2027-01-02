@@ -5,7 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { exportContainerVideoMp4 } from "@/lib/export-container-video";
 import { exportPlanToExcel, exportPlanToPdf } from "@/lib/export-report";
-import { buildPickingSequence, type PickingBatch } from "@/lib/picking-sequence";
+import {
+  buildPalletPickingGuide,
+  DEFAULT_ITEMS_PER_PALLET,
+  type PalletPickGroup,
+} from "@/lib/picking-sequence";
 import type {
   DetailRencanaMuatan,
   PlacementRow,
@@ -23,7 +27,7 @@ function ReportContent() {
   const [plan, setPlan] = useState<RencanaMuatan | null>(null);
   const [details, setDetails] = useState<DetailRencanaMuatan[]>([]);
   const [placements, setPlacements] = useState<PlacementRow[]>([]);
-  const [viewMode, setViewMode] = useState<"step" | "picking" | "group">("step");
+  const [viewMode, setViewMode] = useState<"picking" | "step" | "group">("picking");
 
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -121,14 +125,14 @@ function ReportContent() {
     }
   }
 
-  async function togglePickingBatch(batch: PickingBatch) {
-    const allChecked = batch.checkedCount === batch.qty;
+  async function togglePalletChecklist(pallet: PalletPickGroup) {
+    const allChecked = pallet.checkedCount === pallet.totalQty;
     const nextValue = !allChecked;
-    const targets = batch.placements.filter((p) => p.sudah_dimuat_lapangan !== nextValue);
+    const targets = pallet.placements.filter((p) => p.sudah_dimuat_lapangan !== nextValue);
     if (targets.length === 0) return;
 
-    const batchKey = `pick-${batch.pickOrder}`;
-    setUpdatingId(batchKey);
+    const palletKey = `palet-${pallet.palletNumber}`;
+    setUpdatingId(palletKey);
     setError(null);
     setFeedback(null);
     try {
@@ -152,7 +156,7 @@ function ReportContent() {
               )
             );
           }
-          setError(data.error || "Gagal menyimpan status checklist picking.");
+          setError(data.error || "Gagal menyimpan status checklist palet.");
           return;
         }
         updatedIds.add(row.id);
@@ -176,12 +180,12 @@ function ReportContent() {
         });
       }
       setFeedback(
-        `Pick P${batch.pickOrder} (${batch.sku}, ${batch.orderRangeLabel}) ditandai ${
+        `Palet ${pallet.palletNumber} (${pallet.orderRangeLabel}) ditandai ${
           nextValue ? "selesai diambil & dimuat" : "belum dimuat"
         }.`
       );
     } catch {
-      setError("Koneksi gagal saat menyimpan checklist picking.");
+      setError("Koneksi gagal saat menyimpan checklist palet.");
     } finally {
       setUpdatingId(null);
     }
@@ -193,7 +197,10 @@ function ReportContent() {
     () => placements.filter((p) => p.sudah_dimuat_lapangan).length,
     [placements]
   );
-  const pickingBatches = useMemo(() => buildPickingSequence(placements), [placements]);
+  const pallets = useMemo(
+    () => buildPalletPickingGuide(placements, DEFAULT_ITEMS_PER_PALLET),
+    [placements]
+  );
 
   const groupedPlacements = useMemo(() => {
     const groups = new Map<string, PlacementRow[]>();
@@ -540,39 +547,38 @@ function ReportContent() {
             <div className="px-5 py-3.5 border-b border-[#e0e0e0] bg-[#f4f4f4] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-[#161616]">
-                  Panduan Penataan (Urutan Muat Lapangan)
+                  Panduan Picking (1 Palet = {DEFAULT_ITEMS_PER_PALLET} Barang)
                 </h2>
-                {!canCheck && (
-                  <p className="text-xs text-[#525252] mt-0.5">
-                    Masuk sebagai Admin atau Operator Gudang untuk mencentang checklist.
-                  </p>
-                )}
+                <p className="text-xs text-[#525252] mt-0.5">
+                  Resume barang yang diambil dan disusun per palet mengikuti urutan muat kontainer.
+                  {!canCheck && " Masuk sebagai Admin atau Operator Gudang untuk mencentang checklist."}
+                </p>
               </div>
 
               <div className="flex flex-wrap border border-[#161616] overflow-hidden">
                 <button
                   type="button"
+                  aria-pressed={viewMode === "picking"}
+                  onClick={() => setViewMode("picking")}
+                  className={`min-h-[40px] px-3.5 text-xs font-medium transition-colors ${
+                    viewMode === "picking"
+                      ? "bg-[#161616] text-white"
+                      : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
+                  }`}
+                >
+                  Panduan Picking
+                </button>
+                <button
+                  type="button"
                   aria-pressed={viewMode === "step"}
                   onClick={() => setViewMode("step")}
-                  className={`min-h-[40px] px-3.5 text-xs font-medium transition-colors ${
+                  className={`min-h-[40px] px-3.5 text-xs font-medium border-l border-[#161616] transition-colors ${
                     viewMode === "step"
                       ? "bg-[#161616] text-white"
                       : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
                   }`}
                 >
                   Per Langkah
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={viewMode === "picking"}
-                  onClick={() => setViewMode("picking")}
-                  className={`min-h-[40px] px-3.5 text-xs font-medium border-l border-[#161616] transition-colors ${
-                    viewMode === "picking"
-                      ? "bg-[#161616] text-white"
-                      : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
-                  }`}
-                >
-                  Runtutan Picking
                 </button>
                 <button
                   type="button"
@@ -591,7 +597,130 @@ function ReportContent() {
 
             {placements.length === 0 ? (
               <div className="p-6 text-sm text-[#525252]">
-                Belum ada urutan penataan 3D. Jalankan optimasi di halaman Perencanaan 3D.
+                Belum ada panduan picking. Jalankan optimasi di halaman Perencanaan 3D.
+              </div>
+            ) : viewMode === "picking" ? (
+              <div className="divide-y divide-[#e0e0e0]">
+                {pallets.map((pallet) => {
+                  const allDone = pallet.checkedCount === pallet.totalQty;
+                  const partial = pallet.checkedCount > 0 && !allDone;
+                  const palletKey = `palet-${pallet.palletNumber}`;
+                  return (
+                    <div
+                      key={palletKey}
+                      className={`p-4 sm:p-5 space-y-3 ${
+                        allDone ? "bg-[#defbe6]/40" : partial ? "bg-[#fff7ed]/40" : "bg-white"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <label className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] border border-[#e0e0e0] bg-white">
+                            <input
+                              type="checkbox"
+                              checked={allDone}
+                              ref={(el) => {
+                                if (el) el.indeterminate = partial;
+                              }}
+                              disabled={!canCheck || updatingId === palletKey}
+                              onChange={() => void togglePalletChecklist(pallet)}
+                              aria-label={`Tandai Palet ${pallet.palletNumber} (${pallet.orderRangeLabel}) selesai dimuat`}
+                              className="w-5 h-5 accent-[#0e6027]"
+                            />
+                          </label>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-base font-semibold text-[#161616]">
+                                Palet {pallet.palletNumber}
+                              </h3>
+                              <span className="px-2 py-0.5 bg-[#161616] text-white text-xs font-mono-num">
+                                Urutan {pallet.orderRangeLabel}
+                              </span>
+                            </div>
+                            <div className="text-xs text-[#525252] mt-0.5">
+                              {pallet.zonaSummary} | Sisi {pallet.sisiLabel}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 text-xs font-mono-num">
+                          <span className="text-[#161616]">
+                            <strong>{pallet.totalQty}</strong> unit
+                          </span>
+                          <span className="text-[#525252]">
+                            {pallet.totalBeratKg.toFixed(1)} kg
+                          </span>
+                          <span className="px-2 py-0.5 bg-[#f4f4f4] border border-[#e0e0e0] text-[#161616]">
+                            {pallet.checkedCount} / {pallet.totalQty} selesai
+                          </span>
+                          <Link
+                            href={`/planning?plan=${plan.id}&step=${pallet.startOrder}`}
+                            className="min-h-[38px] px-3 border border-[#161616] bg-white text-[#161616] hover:bg-[#161616] hover:text-white font-sans font-medium inline-flex items-center transition-colors"
+                          >
+                            Lihat di 3D
+                          </Link>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto border border-[#e0e0e0] bg-white">
+                        <table className="w-full text-sm text-left border-collapse">
+                          <thead>
+                            <tr className="bg-[#f4f4f4] text-xs text-[#525252] border-b border-[#e0e0e0]">
+                              <th className="py-2 px-4 font-semibold">SKU / Barang</th>
+                              <th className="py-2 px-4 font-semibold text-right">QTY</th>
+                              <th className="py-2 px-4 font-semibold text-right">Berat</th>
+                              <th className="py-2 px-4 font-semibold">Zona & Sisi</th>
+                              <th className="py-2 px-4 font-semibold text-right">3D</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {pallet.items.map((item) => (
+                              <tr
+                                key={`${palletKey}-${item.sku}`}
+                                className="border-b border-[#e0e0e0] last:border-b-0"
+                              >
+                                <td className="py-2.5 px-4">
+                                  <div className="inline-flex items-center gap-2 font-mono-num font-semibold text-[#161616]">
+                                    <span
+                                      aria-hidden="true"
+                                      style={{ backgroundColor: item.warnaHex }}
+                                      className="w-3 h-3 rounded-[2px] border border-[#161616]/60"
+                                    />
+                                    {item.sku}
+                                    {item.hasFragile && (
+                                      <span className="px-1.5 py-0.5 text-[10px] font-sans font-semibold bg-[#fff1f1] text-[#a2191f] border border-[#a2191f]">
+                                        RAPUH
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-xs text-[#525252] pl-5">
+                                    {item.namaBarang}
+                                  </div>
+                                </td>
+                                <td className="py-2.5 px-4 font-mono-num font-semibold text-right whitespace-nowrap text-[#161616]">
+                                  QTY {item.qty}
+                                </td>
+                                <td className="py-2.5 px-4 font-mono-num text-right whitespace-nowrap text-xs text-[#525252]">
+                                  {item.totalBeratKg.toFixed(1)} kg
+                                </td>
+                                <td className="py-2.5 px-4 text-xs text-[#525252]">
+                                  {item.zonaList.join(" -> ")} | Sisi {item.sisiLabel}
+                                </td>
+                                <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                                  <Link
+                                    href={`/planning?plan=${plan.id}&step=${item.firstOrder}`}
+                                    className="min-h-[34px] px-2.5 border border-[#8d8d8d] text-[#161616] hover:bg-[#161616] hover:text-white text-xs font-medium inline-flex items-center transition-colors"
+                                  >
+                                    #{item.firstOrder}
+                                  </Link>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             ) : viewMode === "step" ? (
               <div className="overflow-x-auto">
@@ -669,110 +798,6 @@ function ReportContent() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-            ) : viewMode === "picking" ? (
-              <div className="space-y-0">
-                <div className="px-5 py-2.5 bg-[#fff7ed] border-b border-[#fdba74] text-xs text-[#9a3412]">
-                  Ambil barang berurutan dari P1 hingga P{pickingBatches.length} agar barang yang
-                  masuk dinding dalam (X = 0 cm) disiapkan lebih dulu sebelum area pintu.
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left border-collapse">
-                    <thead>
-                      <tr className="bg-[#f4f4f4] text-xs text-[#525252] border-b border-[#161616]">
-                        <th className="py-2.5 px-3 font-semibold">Cek</th>
-                        <th className="py-2.5 px-3 font-semibold">Pick</th>
-                        <th className="py-2.5 px-3 font-semibold">Urutan Muat</th>
-                        <th className="py-2.5 px-3 font-semibold">SKU / Barang</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Qty</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Berat</th>
-                        <th className="py-2.5 px-3 font-semibold">Posisi Peletakan</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Progres</th>
-                        <th className="py-2.5 px-3 font-semibold">3D</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pickingBatches.map((b) => {
-                        const allDone = b.checkedCount === b.qty;
-                        const partial = b.checkedCount > 0 && !allDone;
-                        const batchKey = `pick-${b.pickOrder}`;
-                        return (
-                          <tr
-                            key={batchKey}
-                            className={`border-b border-[#e0e0e0] last:border-b-0 ${
-                              allDone ? "bg-[#defbe6]/60" : partial ? "bg-[#fff7ed]/60" : "hover:bg-[#f4f4f4]"
-                            }`}
-                          >
-                            <td className="py-3 px-3">
-                              <label className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">
-                                <input
-                                  type="checkbox"
-                                  checked={allDone}
-                                  ref={(el) => {
-                                    if (el) el.indeterminate = partial;
-                                  }}
-                                  disabled={!canCheck || updatingId === batchKey}
-                                  onChange={() => void togglePickingBatch(b)}
-                                  aria-label={`Tandai batch pick P${b.pickOrder} ${b.sku} ${b.qty} unit`}
-                                  className="w-5 h-5 accent-[#0e6027]"
-                                />
-                              </label>
-                            </td>
-                            <td className="py-3 px-3 font-mono-num font-semibold text-[#161616]">
-                              P{b.pickOrder}
-                            </td>
-                            <td className="py-3 px-3 font-mono-num text-xs text-[#161616] whitespace-nowrap">
-                              {b.orderRangeLabel}
-                            </td>
-                            <td className="py-3 px-3">
-                              <div className="font-mono-num font-medium text-[#161616] inline-flex items-center gap-1.5">
-                                <span
-                                  aria-hidden="true"
-                                  style={{ backgroundColor: b.warnaHex }}
-                                  className="w-2.5 h-2.5 rounded-[2px] border border-[#161616]/60"
-                                />
-                                {b.sku}
-                                {b.hasFragile && (
-                                  <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#fff1f1] text-[#a2191f] border border-[#a2191f]">
-                                    RAPUH
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-xs text-[#525252]">{b.namaBarang}</div>
-                            </td>
-                            <td className="py-3 px-3 font-mono-num font-semibold text-right whitespace-nowrap text-[#161616]">
-                              {b.qty} unit
-                            </td>
-                            <td className="py-3 px-3 font-mono-num text-right whitespace-nowrap text-xs text-[#161616]">
-                              {b.totalBeratKg.toFixed(1)} kg
-                            </td>
-                            <td className="py-3 px-3 text-xs text-[#161616]">
-                              <div>{b.zonaKedalaman}</div>
-                              <div className="text-[#525252]">
-                                Sisi {b.sisiLabel}
-                              </div>
-                              <div className="font-mono-num text-[#525252]">
-                                {b.xRangeLabel}, {b.zRangeLabel}
-                                {b.hasRotated ? " | Rotasi 3D" : ""}
-                              </div>
-                            </td>
-                            <td className="py-3 px-3 font-mono-num text-right text-xs whitespace-nowrap text-[#161616]">
-                              {b.checkedCount} / {b.qty}
-                            </td>
-                            <td className="py-3 px-3 whitespace-nowrap">
-                              <Link
-                                href={`/planning?plan=${plan.id}&step=${b.startOrder}`}
-                                className="min-h-[36px] px-2.5 border border-[#161616] text-[#161616] hover:bg-[#161616] hover:text-white text-xs font-medium inline-flex items-center transition-colors"
-                              >
-                                Lihat di 3D
-                              </Link>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
               </div>
             ) : (
               <div className="divide-y divide-[#e0e0e0]">
