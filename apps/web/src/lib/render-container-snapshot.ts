@@ -13,12 +13,20 @@ export interface ContainerDimensionsInput {
   label?: string;
 }
 
+export interface SceneBoxEntry {
+  placement: PlacementRow;
+  mesh: THREE.Mesh;
+  edges: THREE.LineSegments;
+  targetY: number;
+}
+
 export function buildContainerScene(
   container: ContainerDimensionsInput,
   placements: PlacementRow[]
 ): {
   scene: THREE.Scene;
   disposables: Array<{ dispose: () => void }>;
+  boxEntries: SceneBoxEntry[];
   L: number;
   W: number;
   H: number;
@@ -28,7 +36,7 @@ export function buildContainerScene(
   const H = Math.max(Number(container.heightCm) || 239, 50);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#ffffff");
+  scene.background = new THREE.Color("#f4f4f4");
 
   const disposables: Array<{ dispose: () => void }> = [];
 
@@ -41,7 +49,7 @@ export function buildContainerScene(
 
   // Floor slab
   const floorGeo = new THREE.BoxGeometry(L, 3, W);
-  const floorMat = new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.92 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: "#c6c6c6", roughness: 0.9 });
   const floorMesh = new THREE.Mesh(floorGeo, floorMat);
   floorMesh.position.set(L / 2, -1.5, W / 2);
   scene.add(floorMesh);
@@ -50,7 +58,7 @@ export function buildContainerScene(
   // Inner wall marker (X = 0)
   const backGeo = new THREE.PlaneGeometry(W, H);
   const backMat = new THREE.MeshBasicMaterial({
-    color: "#0f2d46",
+    color: "#161616",
     opacity: 0.08,
     transparent: true,
     side: THREE.DoubleSide,
@@ -64,7 +72,7 @@ export function buildContainerScene(
   // Outer wireframe
   const shellGeo = new THREE.BoxGeometry(L, H, W);
   const shellEdges = new THREE.EdgesGeometry(shellGeo);
-  const shellMat = new THREE.LineBasicMaterial({ color: "#0f2d46" });
+  const shellMat = new THREE.LineBasicMaterial({ color: "#161616" });
   const shellLines = new THREE.LineSegments(shellEdges, shellMat);
   shellLines.position.set(L / 2, H / 2, W / 2);
   scene.add(shellLines);
@@ -82,32 +90,38 @@ export function buildContainerScene(
   scene.add(new THREE.Line(doorGeo, doorMat));
   disposables.push(doorGeo, doorMat);
 
-  // Cargo boxes colored by product hex
-  for (const p of placements) {
+  // Cargo boxes colored by product hex (ordered by urutan_muat)
+  const sortedPlacements = [...placements].sort((a, b) => a.urutan_muat - b.urutan_muat);
+  const boxEntries: SceneBoxEntry[] = [];
+  for (const p of sortedPlacements) {
     const geo = new THREE.BoxGeometry(p.dimensi_l_cm, p.dimensi_h_cm, p.dimensi_w_cm);
     const color = /^#[0-9A-Fa-f]{6}$/.test(p.warna_hex) ? p.warna_hex : "#0f2d46";
     const mat = new THREE.MeshStandardMaterial({
       color,
       roughness: 0.55,
       metalness: 0.04,
+      transparent: true,
+      opacity: 0.94,
     });
     const mesh = new THREE.Mesh(geo, mat);
+    const targetY = p.posisi_z_cm + p.dimensi_h_cm / 2;
     mesh.position.set(
       p.posisi_x_cm + p.dimensi_l_cm / 2,
-      p.posisi_z_cm + p.dimensi_h_cm / 2,
+      targetY,
       p.posisi_y_cm + p.dimensi_w_cm / 2
     );
 
     const edgeGeo = new THREE.EdgesGeometry(geo);
-    const edgeMat = new THREE.LineBasicMaterial({ color: "#14191d" });
+    const edgeMat = new THREE.LineBasicMaterial({ color: "#161616" });
     const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
     edgeLines.position.copy(mesh.position);
 
     scene.add(mesh, edgeLines);
     disposables.push(geo, mat, edgeGeo, edgeMat);
+    boxEntries.push({ placement: p, mesh, edges: edgeLines, targetY });
   }
 
-  return { scene, disposables, L, W, H };
+  return { scene, disposables, boxEntries, L, W, H };
 }
 
 /**

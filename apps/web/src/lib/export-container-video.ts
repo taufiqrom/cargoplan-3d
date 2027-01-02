@@ -23,7 +23,6 @@ export interface ExportContainerVideoOptions {
 const DEFAULT_WIDTH = 1280;
 const DEFAULT_HEIGHT = 720;
 const DEFAULT_FPS = 30;
-const DEFAULT_DURATION_SEC = 8;
 
 // Prefer Baseline profiles (no B-frames by H.264 spec) so DTS stays strictly monotonic.
 const H264_CODECS = [
@@ -64,14 +63,17 @@ function drawHudOverlay(
     title: string;
     dimsText: string;
     statsText: string;
-    progressRatio: number;
+    stepLabel: string;
+    activeItemLabel: string;
+    loadRatio: number;
   }
 ) {
-  const { width, height, title, dimsText, statsText, progressRatio } = opts;
+  const { width, height, title, dimsText, statsText, stepLabel, activeItemLabel, loadRatio } =
+    opts;
   const pad = 24;
 
-  // Top-left solid Charcoal header bar matching DESIGN.md
   ctx.save();
+  // Top-left solid Charcoal header bar matching DESIGN.md
   ctx.font = "600 18px 'IBM Plex Sans', Arial, sans-serif";
   const titleW = ctx.measureText(title).width;
   ctx.font = "500 13px 'IBM Plex Mono', Consolas, monospace";
@@ -93,27 +95,57 @@ function drawHudOverlay(
   ctx.font = "500 13px 'IBM Plex Mono', Consolas, monospace";
   ctx.fillText(metaText, pad + 16, pad + 35, boxW - 32);
 
+  // Top-right live stacking step card
+  ctx.font = "600 15px 'IBM Plex Mono', Consolas, monospace";
+  const stepW = ctx.measureText(stepLabel).width;
+  ctx.font = "500 12px 'IBM Plex Sans', Arial, sans-serif";
+  const itemW = Math.min(ctx.measureText(activeItemLabel).width, 320);
+  const rightCardW = Math.min(Math.max(stepW, itemW) + 32, width - boxW - pad * 3);
+  if (rightCardW > 120) {
+    const rx = width - pad - rightCardW;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+    ctx.fillRect(rx, pad, rightCardW, 60);
+    ctx.strokeStyle = "#161616";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(rx + 0.5, pad + 0.5, rightCardW - 1, 59);
+    ctx.fillStyle = "#c2410c";
+    ctx.fillRect(rx, pad, 4, 60);
+
+    ctx.fillStyle = "#161616";
+    ctx.font = "600 15px 'IBM Plex Mono', Consolas, monospace";
+    ctx.fillText(stepLabel, rx + 16, pad + 11, rightCardW - 28);
+
+    ctx.fillStyle = "#525252";
+    ctx.font = "500 12px 'IBM Plex Sans', Arial, sans-serif";
+    ctx.fillText(activeItemLabel, rx + 16, pad + 35, rightCardW - 28);
+  }
+
   // Bottom-left orientation legend
   const legendText = "Garis oranye: pintu belakang   |   Dinding dalam: X = 0 cm";
   ctx.font = "500 13px 'IBM Plex Sans', Arial, sans-serif";
   const legendW = ctx.measureText(legendText).width + 24;
   ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
-  ctx.fillRect(pad, height - pad - 32, legendW, 32);
+  ctx.fillRect(pad, height - pad - 38, legendW, 30);
   ctx.strokeStyle = "#8d8d8d";
   ctx.lineWidth = 1;
-  ctx.strokeRect(pad + 0.5, height - pad - 31.5, legendW - 1, 31);
+  ctx.strokeRect(pad + 0.5, height - pad - 37.5, legendW - 1, 29);
   ctx.fillStyle = "#161616";
-  ctx.fillText(legendText, pad + 12, height - pad - 23);
+  ctx.fillText(legendText, pad + 12, height - pad - 29);
 
-  // Bottom-right brand & angle readout
-  const angleDeg = Math.round(progressRatio * 360) % 360;
-  const rightText = `CargoPlan 3D   |   ${String(angleDeg).padStart(3, "0")}°`;
+  // Bottom-right brand & loading percentage
+  const pctText = `CargoPlan 3D   |   ${Math.round(Math.min(1, Math.max(0, loadRatio)) * 100)}%`;
   ctx.font = "500 13px 'IBM Plex Mono', Consolas, monospace";
-  const rightW = ctx.measureText(rightText).width + 24;
+  const rightW = ctx.measureText(pctText).width + 24;
   ctx.fillStyle = "#161616";
-  ctx.fillRect(width - pad - rightW, height - pad - 32, rightW, 32);
+  ctx.fillRect(width - pad - rightW, height - pad - 38, rightW, 30);
   ctx.fillStyle = "#fdba74";
-  ctx.fillText(rightText, width - pad - rightW + 12, height - pad - 23);
+  ctx.fillText(pctText, width - pad - rightW + 12, height - pad - 29);
+
+  // Bottom full-width thin loading progress bar
+  ctx.fillStyle = "#e0e0e0";
+  ctx.fillRect(0, height - 6, width, 6);
+  ctx.fillStyle = "#c2410c";
+  ctx.fillRect(0, height - 6, Math.round(width * Math.min(1, Math.max(0, loadRatio))), 6);
   ctx.restore();
 }
 
@@ -228,7 +260,9 @@ export async function exportContainerVideoMp4(
   const width = options.width ?? DEFAULT_WIDTH;
   const height = options.height ?? DEFAULT_HEIGHT;
   const fps = options.fps ?? DEFAULT_FPS;
-  const durationSec = options.durationSec ?? DEFAULT_DURATION_SEC;
+  const autoDuration =
+    options.placements.length <= 15 ? 8 : options.placements.length <= 60 ? 10 : 12;
+  const durationSec = options.durationSec ?? autoDuration;
   const totalFrames = Math.max(1, Math.round(fps * durationSec));
 
   const encoderConfig = await pickSupportedVideoEncoderConfig(width, height, fps);
@@ -249,7 +283,7 @@ export async function exportContainerVideoMp4(
   }
 
   const built = buildContainerScene(options.container, options.placements);
-  const { scene, disposables, L, W, H } = built;
+  const { scene, disposables, boxEntries, L, W, H } = built;
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -284,6 +318,10 @@ export async function exportContainerVideoMp4(
   }
   const statsText = statParts.join(" | ");
 
+  const dropHeightMax = Math.min(H * 0.35, 65);
+  const loadPhaseEnd = 0.78;
+  const totalUnits = boxEntries.length;
+
   const renderFrameAt = (progressRatio: number) => {
     const angle = orbit.startAngle + progressRatio * Math.PI * 2;
     camera.position.set(
@@ -292,7 +330,67 @@ export async function exportContainerVideoMp4(
       orbit.target.z + Math.sin(angle) * orbit.radius
     );
     camera.lookAt(orbit.target);
+
+    const loadRatio = Math.min(1, progressRatio / loadPhaseEnd);
+    const loadProgress = loadRatio * totalUnits;
+    const isComplete = progressRatio >= loadPhaseEnd;
+    let activeEntry = boxEntries[totalUnits - 1];
+    let loadedCount = totalUnits;
+
+    if (!isComplete) {
+      loadedCount = Math.min(totalUnits, Math.floor(loadProgress) + 1);
+      activeEntry = boxEntries[Math.max(0, loadedCount - 1)];
+    }
+
+    for (let idx = 0; idx < totalUnits; idx++) {
+      const entry = boxEntries[idx];
+      const mat = entry.mesh.material as THREE.MeshStandardMaterial;
+      const edgeMat = entry.edges.material as THREE.LineBasicMaterial;
+
+      if (isComplete) {
+        entry.mesh.visible = true;
+        entry.edges.visible = true;
+        entry.mesh.position.y = entry.targetY;
+        entry.edges.position.y = entry.targetY;
+        mat.opacity = 0.94;
+        mat.emissive.setHex(0x000000);
+        edgeMat.color.set("#161616");
+        continue;
+      }
+
+      const localT = loadProgress - idx;
+      if (localT <= 0) {
+        entry.mesh.visible = false;
+        entry.edges.visible = false;
+      } else if (localT >= 1) {
+        entry.mesh.visible = true;
+        entry.edges.visible = true;
+        entry.mesh.position.y = entry.targetY;
+        entry.edges.position.y = entry.targetY;
+        mat.opacity = 0.92;
+        mat.emissive.setHex(0x000000);
+        edgeMat.color.set("#161616");
+      } else {
+        const eased = 1 - Math.pow(1 - localT, 3);
+        const y = entry.targetY + dropHeightMax * (1 - eased);
+        entry.mesh.visible = true;
+        entry.edges.visible = true;
+        entry.mesh.position.y = y;
+        entry.edges.position.y = y;
+        mat.opacity = 0.35 + 0.65 * eased;
+        mat.emissive.setHex(0x3a1400);
+        edgeMat.color.set("#c2410c");
+      }
+    }
+
     renderer.render(scene, camera);
+
+    const stepLabel = isComplete
+      ? `Selesai: ${totalUnits} / ${totalUnits} unit`
+      : `Langkah: ${loadedCount} / ${totalUnits}`;
+    const activeItemLabel = isComplete
+      ? "Seluruh muatan telah tertata"
+      : `${activeEntry.placement.sku} - ${activeEntry.placement.nama_barang}`;
 
     ctx.drawImage(renderer.domElement, 0, 0, width, height);
     drawHudOverlay(ctx, {
@@ -301,7 +399,9 @@ export async function exportContainerVideoMp4(
       title,
       dimsText,
       statsText,
-      progressRatio,
+      stepLabel,
+      activeItemLabel,
+      loadRatio,
     });
   };
 
