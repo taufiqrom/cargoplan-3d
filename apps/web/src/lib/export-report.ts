@@ -176,7 +176,7 @@ export async function exportPlanToExcel(
     { header: "Berat_kg", key: "berat", width: 12 },
     { header: "Zona_Tujuan", key: "zona", width: 26 },
     { header: "Sisi", key: "sisi", width: 18 },
-    { header: "Keterangan", key: "ket", width: 16 },
+    { header: "Catatan_Rotasi", key: "ket", width: 42 },
   ];
   styleHeaderRow(wsPicking.getRow(1));
   if (pallets.length === 0) {
@@ -194,7 +194,7 @@ export async function exportPlanToExcel(
           berat: item.totalBeratKg,
           zona: safeCell(item.zonaList.join(" -> ")),
           sisi: safeCell(item.sisiLabel),
-          ket: item.hasFragile ? "RAPUH" : "Standar",
+          ket: safeCell(item.catatanLabel),
         });
         paintColorCell(row.getCell("warna"), item.warnaHex);
       });
@@ -425,7 +425,7 @@ export function exportPlanToPdf(
         `QTY ${item.qty}`,
         item.totalBeratKg.toFixed(1),
         `${item.zonaList.join(" -> ")} / ${item.sisiLabel}`,
-        item.hasFragile ? "RAPUH" : "Standar",
+        item.catatanLabel,
       ]);
     });
   }
@@ -442,7 +442,7 @@ export function exportPlanToPdf(
         "Qty",
         "Berat (kg)",
         "Zona / Sisi Tujuan",
-        "Catatan",
+        "Catatan (Rotasi P/L/T)",
       ],
     ],
     body:
@@ -451,15 +451,16 @@ export function exportPlanToPdf(
         : [["-", "-", "", "-", "Belum ada hasil penataan", "-", "-", "-", "-"]],
     theme: "grid",
     headStyles: { fillColor: [194, 65, 12] },
-    styles: { fontSize: 8, cellPadding: 2.2, valign: "middle" },
+    styles: { fontSize: 7.5, cellPadding: 2, valign: "middle" },
     columnStyles: {
-      0: { cellWidth: 20, fontStyle: "bold" },
-      1: { cellWidth: 30 },
-      2: { cellWidth: 16, halign: "center" },
-      3: { cellWidth: 28 },
-      5: { cellWidth: 18, halign: "right", fontStyle: "bold" },
-      6: { cellWidth: 20, halign: "right" },
-      8: { cellWidth: 18, halign: "center" },
+      0: { cellWidth: 17, fontStyle: "bold" },
+      1: { cellWidth: 25 },
+      2: { cellWidth: 13, halign: "center" },
+      3: { cellWidth: 24 },
+      5: { cellWidth: 16, halign: "right", fontStyle: "bold" },
+      6: { cellWidth: 17, halign: "right" },
+      7: { cellWidth: 42 },
+      8: { cellWidth: 52 },
     },
     didDrawCell: (data) => {
       if (data.section === "body" && data.column.index === 2 && rowSwatches.length > 0) {

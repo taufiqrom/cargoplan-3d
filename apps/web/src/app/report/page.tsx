@@ -551,6 +551,7 @@ function ReportContent() {
                 </h2>
                 <p className="text-xs text-[#525252] mt-0.5">
                   Resume barang yang diambil dan disusun per palet mengikuti urutan muat kontainer.
+                  P = sejajar panjang kontainer (X), L = lebar (Y), T = tinggi ke atas (Z).
                   {!canCheck && " Masuk sebagai Admin atau Operator Gudang untuk mencentang checklist."}
                 </p>
               </div>
@@ -669,6 +670,7 @@ function ReportContent() {
                               <th className="py-2 px-4 font-semibold text-right">QTY</th>
                               <th className="py-2 px-4 font-semibold text-right">Berat</th>
                               <th className="py-2 px-4 font-semibold">Zona & Sisi</th>
+                              <th className="py-2 px-4 font-semibold">Catatan (Rotasi)</th>
                               <th className="py-2 px-4 font-semibold text-right">3D</th>
                             </tr>
                           </thead>
@@ -704,6 +706,17 @@ function ReportContent() {
                                 </td>
                                 <td className="py-2.5 px-4 text-xs text-[#525252]">
                                   {item.zonaList.join(" -> ")} | Sisi {item.sisiLabel}
+                                </td>
+                                <td className="py-2.5 px-4 text-xs">
+                                  <span
+                                    className={`font-mono-num ${
+                                      item.hasRotated
+                                        ? "font-semibold text-[#9a3412] bg-[#fff7ed] border border-[#fdba74] px-1.5 py-0.5 inline-block"
+                                        : "text-[#161616]"
+                                    }`}
+                                  >
+                                    {item.rotasiLabel}
+                                  </span>
                                 </td>
                                 <td className="py-2.5 px-4 text-right whitespace-nowrap">
                                   <Link

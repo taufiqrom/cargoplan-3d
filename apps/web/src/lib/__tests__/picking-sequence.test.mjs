@@ -54,6 +54,10 @@ test("packs 10 items per pallet in exact urutan_muat order and aggregates SKU qt
         nama_barang: "AS FIT KMB",
         berat_kg: 3,
         sisi_posisi: i % 2 === 0 ? "Kanan" : "Kiri",
+        is_diputar: i >= 8,
+        dimensi_l_cm: i >= 8 ? 40 : 50,
+        dimensi_w_cm: i >= 8 ? 50 : 40,
+        dimensi_h_cm: 30,
       })
     );
   }
@@ -97,8 +101,15 @@ test("packs 10 items per pallet in exact urutan_muat order and aggregates SKU qt
   assert.equal(pallets[0].items.length, 2);
   assert.equal(pallets[0].items[0].sku, "AS UNV SKT");
   assert.equal(pallets[0].items[0].qty, 3);
+  assert.equal(pallets[0].items[0].hasRotated, false);
+  assert.equal(pallets[0].items[0].catatanLabel, "Standar: P50 x L40 x T30 cm");
   assert.equal(pallets[0].items[1].sku, "AS FIT KMB");
   assert.equal(pallets[0].items[1].qty, 7);
+  assert.equal(pallets[0].items[1].hasRotated, true);
+  assert.equal(
+    pallets[0].items[1].catatanLabel,
+    "Standar 50x40x30 cm (4x); Diputar 40x50x30 cm (3x)"
+  );
   assert.equal(pallets[0].items[1].sisiLabel, "Kiri, Kanan");
 
   assert.equal(pallets[1].palletNumber, 2);
@@ -108,6 +119,7 @@ test("packs 10 items per pallet in exact urutan_muat order and aggregates SKU qt
   assert.equal(pallets[1].items[0].sku, "AS JR 420");
   assert.equal(pallets[1].items[0].qty, 10);
   assert.equal(pallets[1].items[0].hasFragile, true);
+  assert.equal(pallets[1].items[0].catatanLabel, "RAPUH | Standar: P50 x L40 x T30 cm");
 
   assert.equal(pallets[2].palletNumber, 3);
   assert.equal(pallets[2].orderRangeLabel, "#21-#22");
