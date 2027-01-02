@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ChangeEvent } from "react";
+import { exportContainerVideoMp4 } from "@/lib/export-container-video";
 import type {
   MasterBarang,
   MasterKontainer,
@@ -80,6 +81,8 @@ function PlanningContent() {
   const [loading, setLoading] = useState(true);
   const [optimizing, setOptimizing] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [exportingVideo, setExportingVideo] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [optimizeError, setOptimizeError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -431,6 +434,32 @@ function PlanningContent() {
       setOptimizeError(msg);
     } finally {
       setOptimizing(false);
+    }
+  }
+
+  async function handleDownloadVideo() {
+    if (placements.length === 0 || exportingVideo) return;
+    setExportingVideo(true);
+    setVideoProgress(0);
+    setError(null);
+    setFeedback(null);
+    try {
+      await exportContainerVideoMp4({
+        container: activeContainerDims,
+        placements,
+        fileNameBase: activePlan?.nomor_rencana || activeContainerDims.label,
+        utilizationVolumePct: activePlan ? Number(activePlan.utilisasi_volume_pct) : null,
+        utilizationWeightPct: activePlan ? Number(activePlan.utilisasi_berat_pct) : null,
+        onProgress: setVideoProgress,
+      });
+      setFeedback("Video putar 3D MP4 berhasil diunduh.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal membuat video putar 3D MP4."
+      );
+    } finally {
+      setExportingVideo(false);
+      setVideoProgress(0);
     }
   }
 
@@ -1023,6 +1052,16 @@ function PlanningContent() {
                         className="min-h-[40px] px-3 border border-[#8d8d8d] bg-white hover:bg-[#f4f4f4] text-xs font-medium text-[#161616] transition-colors"
                       >
                         Tampilkan Semua
+                      </button>
+                      <button
+                        type="button"
+                        disabled={exportingVideo}
+                        onClick={() => void handleDownloadVideo()}
+                        className="min-h-[40px] px-3.5 bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-xs font-medium font-mono-num transition-colors"
+                      >
+                        {exportingVideo
+                          ? `Merender MP4 ${videoProgress}%`
+                          : "Unduh Video MP4"}
                       </button>
                     </div>
                   </div>

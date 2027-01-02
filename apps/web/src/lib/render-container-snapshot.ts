@@ -6,8 +6,15 @@ export interface ContainerSnapshots {
   topDataUrl: string;
 }
 
-function buildContainerScene(
-  plan: RencanaMuatan,
+export interface ContainerDimensionsInput {
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
+  label?: string;
+}
+
+export function buildContainerScene(
+  container: ContainerDimensionsInput,
   placements: PlacementRow[]
 ): {
   scene: THREE.Scene;
@@ -16,9 +23,9 @@ function buildContainerScene(
   W: number;
   H: number;
 } {
-  const L = Math.max(Number(plan.kontainer_panjang_cm) || 590, 50);
-  const W = Math.max(Number(plan.kontainer_lebar_cm) || 235, 50);
-  const H = Math.max(Number(plan.kontainer_tinggi_cm) || 239, 50);
+  const L = Math.max(Number(container.lengthCm) || 590, 50);
+  const W = Math.max(Number(container.widthCm) || 235, 50);
+  const H = Math.max(Number(container.heightCm) || 239, 50);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#ffffff");
@@ -116,7 +123,15 @@ export function renderContainerSnapshots(
   let renderer: THREE.WebGLRenderer | null = null;
   let disposables: Array<{ dispose: () => void }> = [];
   try {
-    const built = buildContainerScene(plan, placements);
+    const built = buildContainerScene(
+      {
+        lengthCm: plan.kontainer_panjang_cm,
+        widthCm: plan.kontainer_lebar_cm,
+        heightCm: plan.kontainer_tinggi_cm,
+        label: plan.nama_kontainer,
+      },
+      placements
+    );
     disposables = built.disposables;
     const { scene, L, W, H } = built;
     const maxDim = Math.max(L, W, H);

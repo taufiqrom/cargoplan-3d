@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { exportContainerVideoMp4 } from "@/lib/export-container-video";
 import { exportPlanToExcel, exportPlanToPdf } from "@/lib/export-report";
+import { buildPickingSequence, type PickingBatch } from "@/lib/picking-sequence";
 import type {
   DetailRencanaMuatan,
   PlacementRow,
@@ -21,11 +23,12 @@ function ReportContent() {
   const [plan, setPlan] = useState<RencanaMuatan | null>(null);
   const [details, setDetails] = useState<DetailRencanaMuatan[]>([]);
   const [placements, setPlacements] = useState<PlacementRow[]>([]);
-  const [viewMode, setViewMode] = useState<"step" | "group">("step");
+  const [viewMode, setViewMode] = useState<"step" | "picking" | "group">("step");
 
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [exporting, setExporting] = useState<"excel" | "pdf" | null>(null);
+  const [exporting, setExporting] = useState<"excel" | "pdf" | "video" | null>(null);
+  const [videoProgress, setVideoProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -118,12 +121,79 @@ function ReportContent() {
     }
   }
 
+  async function togglePickingBatch(batch: PickingBatch) {
+    const allChecked = batch.checkedCount === batch.qty;
+    const nextValue = !allChecked;
+    const targets = batch.placements.filter((p) => p.sudah_dimuat_lapangan !== nextValue);
+    if (targets.length === 0) return;
+
+    const batchKey = `pick-${batch.pickOrder}`;
+    setUpdatingId(batchKey);
+    setError(null);
+    setFeedback(null);
+    try {
+      let lastStats: { completed_count: number; total_count: number } | null = null;
+      const updatedIds = new Set<string>();
+      for (const row of targets) {
+        const res = await fetch("/api/checklist", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            placement_id: row.id,
+            sudah_dimuat_lapangan: nextValue,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (updatedIds.size > 0) {
+            setPlacements((prev) =>
+              prev.map((p) =>
+                updatedIds.has(p.id) ? { ...p, sudah_dimuat_lapangan: nextValue } : p
+              )
+            );
+          }
+          setError(data.error || "Gagal menyimpan status checklist picking.");
+          return;
+        }
+        updatedIds.add(row.id);
+        if (typeof data.total_count === "number") {
+          lastStats = {
+            completed_count: data.completed_count,
+            total_count: data.total_count,
+          };
+        }
+      }
+      setPlacements((prev) =>
+        prev.map((p) =>
+          updatedIds.has(p.id) ? { ...p, sudah_dimuat_lapangan: nextValue } : p
+        )
+      );
+      if (plan && lastStats && lastStats.total_count > 0) {
+        setPlan({
+          ...plan,
+          status:
+            lastStats.completed_count === lastStats.total_count ? "COMPLETED" : "OPTIMIZED",
+        });
+      }
+      setFeedback(
+        `Pick P${batch.pickOrder} (${batch.sku}, ${batch.orderRangeLabel}) ditandai ${
+          nextValue ? "selesai diambil & dimuat" : "belum dimuat"
+        }.`
+      );
+    } catch {
+      setError("Koneksi gagal saat menyimpan checklist picking.");
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
   const loadedDetails = useMemo(() => details.filter((d) => d.qty_termuat > 0), [details]);
   const unplacedDetails = useMemo(() => details.filter((d) => d.qty_tidak_muat > 0), [details]);
   const checkedCount = useMemo(
     () => placements.filter((p) => p.sudah_dimuat_lapangan).length,
     [placements]
   );
+  const pickingBatches = useMemo(() => buildPickingSequence(placements), [placements]);
 
   const groupedPlacements = useMemo(() => {
     const groups = new Map<string, PlacementRow[]>();
@@ -207,6 +277,46 @@ function ReportContent() {
                 className="min-h-[44px] px-4 bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-60 text-white text-sm font-medium transition-colors"
               >
                 {exporting === "pdf" ? "Merender PDF..." : "Export PDF Landscape"}
+              </button>
+              <button
+                type="button"
+                disabled={exporting !== null || placements.length === 0}
+                onClick={async () => {
+                  setExporting("video");
+                  setVideoProgress(0);
+                  setError(null);
+                  setFeedback(null);
+                  try {
+                    await exportContainerVideoMp4({
+                      container: {
+                        lengthCm: plan.kontainer_panjang_cm,
+                        widthCm: plan.kontainer_lebar_cm,
+                        heightCm: plan.kontainer_tinggi_cm,
+                        label: plan.nama_kontainer,
+                      },
+                      placements,
+                      fileNameBase: plan.nomor_rencana,
+                      utilizationVolumePct: Number(plan.utilisasi_volume_pct),
+                      utilizationWeightPct: Number(plan.utilisasi_berat_pct),
+                      onProgress: setVideoProgress,
+                    });
+                    setFeedback("Video putar 3D MP4 berhasil diunduh.");
+                  } catch (err) {
+                    setError(
+                      err instanceof Error
+                        ? err.message
+                        : "Gagal membuat video putar 3D MP4."
+                    );
+                  } finally {
+                    setExporting(null);
+                    setVideoProgress(0);
+                  }
+                }}
+                className="min-h-[44px] px-4 bg-[#161616] hover:bg-[#262626] disabled:opacity-60 text-white text-sm font-medium font-mono-num transition-colors"
+              >
+                {exporting === "video"
+                  ? `Render MP4 ${videoProgress}%`
+                  : "Unduh Video MP4"}
               </button>
             </>
           )}
@@ -439,7 +549,7 @@ function ReportContent() {
                 )}
               </div>
 
-              <div className="flex border border-[#161616] overflow-hidden">
+              <div className="flex flex-wrap border border-[#161616] overflow-hidden">
                 <button
                   type="button"
                   aria-pressed={viewMode === "step"}
@@ -451,6 +561,18 @@ function ReportContent() {
                   }`}
                 >
                   Per Langkah
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={viewMode === "picking"}
+                  onClick={() => setViewMode("picking")}
+                  className={`min-h-[40px] px-3.5 text-xs font-medium border-l border-[#161616] transition-colors ${
+                    viewMode === "picking"
+                      ? "bg-[#161616] text-white"
+                      : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
+                  }`}
+                >
+                  Runtutan Picking
                 </button>
                 <button
                   type="button"
@@ -547,6 +669,110 @@ function ReportContent() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            ) : viewMode === "picking" ? (
+              <div className="space-y-0">
+                <div className="px-5 py-2.5 bg-[#fff7ed] border-b border-[#fdba74] text-xs text-[#9a3412]">
+                  Ambil barang berurutan dari P1 hingga P{pickingBatches.length} agar barang yang
+                  masuk dinding dalam (X = 0 cm) disiapkan lebih dulu sebelum area pintu.
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#f4f4f4] text-xs text-[#525252] border-b border-[#161616]">
+                        <th className="py-2.5 px-3 font-semibold">Cek</th>
+                        <th className="py-2.5 px-3 font-semibold">Pick</th>
+                        <th className="py-2.5 px-3 font-semibold">Urutan Muat</th>
+                        <th className="py-2.5 px-3 font-semibold">SKU / Barang</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Qty</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Berat</th>
+                        <th className="py-2.5 px-3 font-semibold">Posisi Peletakan</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Progres</th>
+                        <th className="py-2.5 px-3 font-semibold">3D</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pickingBatches.map((b) => {
+                        const allDone = b.checkedCount === b.qty;
+                        const partial = b.checkedCount > 0 && !allDone;
+                        const batchKey = `pick-${b.pickOrder}`;
+                        return (
+                          <tr
+                            key={batchKey}
+                            className={`border-b border-[#e0e0e0] last:border-b-0 ${
+                              allDone ? "bg-[#defbe6]/60" : partial ? "bg-[#fff7ed]/60" : "hover:bg-[#f4f4f4]"
+                            }`}
+                          >
+                            <td className="py-3 px-3">
+                              <label className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">
+                                <input
+                                  type="checkbox"
+                                  checked={allDone}
+                                  ref={(el) => {
+                                    if (el) el.indeterminate = partial;
+                                  }}
+                                  disabled={!canCheck || updatingId === batchKey}
+                                  onChange={() => void togglePickingBatch(b)}
+                                  aria-label={`Tandai batch pick P${b.pickOrder} ${b.sku} ${b.qty} unit`}
+                                  className="w-5 h-5 accent-[#0e6027]"
+                                />
+                              </label>
+                            </td>
+                            <td className="py-3 px-3 font-mono-num font-semibold text-[#161616]">
+                              P{b.pickOrder}
+                            </td>
+                            <td className="py-3 px-3 font-mono-num text-xs text-[#161616] whitespace-nowrap">
+                              {b.orderRangeLabel}
+                            </td>
+                            <td className="py-3 px-3">
+                              <div className="font-mono-num font-medium text-[#161616] inline-flex items-center gap-1.5">
+                                <span
+                                  aria-hidden="true"
+                                  style={{ backgroundColor: b.warnaHex }}
+                                  className="w-2.5 h-2.5 rounded-[2px] border border-[#161616]/60"
+                                />
+                                {b.sku}
+                                {b.hasFragile && (
+                                  <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#fff1f1] text-[#a2191f] border border-[#a2191f]">
+                                    RAPUH
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-xs text-[#525252]">{b.namaBarang}</div>
+                            </td>
+                            <td className="py-3 px-3 font-mono-num font-semibold text-right whitespace-nowrap text-[#161616]">
+                              {b.qty} unit
+                            </td>
+                            <td className="py-3 px-3 font-mono-num text-right whitespace-nowrap text-xs text-[#161616]">
+                              {b.totalBeratKg.toFixed(1)} kg
+                            </td>
+                            <td className="py-3 px-3 text-xs text-[#161616]">
+                              <div>{b.zonaKedalaman}</div>
+                              <div className="text-[#525252]">
+                                Sisi {b.sisiLabel}
+                              </div>
+                              <div className="font-mono-num text-[#525252]">
+                                {b.xRangeLabel}, {b.zRangeLabel}
+                                {b.hasRotated ? " | Rotasi 3D" : ""}
+                              </div>
+                            </td>
+                            <td className="py-3 px-3 font-mono-num text-right text-xs whitespace-nowrap text-[#161616]">
+                              {b.checkedCount} / {b.qty}
+                            </td>
+                            <td className="py-3 px-3 whitespace-nowrap">
+                              <Link
+                                href={`/planning?plan=${plan.id}&step=${b.startOrder}`}
+                                className="min-h-[36px] px-2.5 border border-[#161616] text-[#161616] hover:bg-[#161616] hover:text-white text-xs font-medium inline-flex items-center transition-colors"
+                              >
+                                Lihat di 3D
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             ) : (
               <div className="divide-y divide-[#e0e0e0]">
