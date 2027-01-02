@@ -452,10 +452,10 @@ function PlanningContent() {
         utilizationWeightPct: activePlan ? Number(activePlan.utilisasi_berat_pct) : null,
         onProgress: setVideoProgress,
       });
-      setFeedback("Video putar 3D MP4 berhasil diunduh.");
+      setFeedback("Video proses penataan 3D MP4 berhasil diunduh.");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Gagal membuat video putar 3D MP4."
+        err instanceof Error ? err.message : "Gagal membuat video proses penataan 3D MP4."
       );
     } finally {
       setExportingVideo(false);

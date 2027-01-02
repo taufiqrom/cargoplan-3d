@@ -340,15 +340,15 @@ export async function exportContainerVideoMp4(
   const dropHeightMax = Math.min(H * 0.35, 65);
   const totalUnits = boxEntries.length;
 
-  const renderFrameAt = (progressRatio: number) => {
-    const angle = orbit.startAngle + progressRatio * Math.PI * 2;
-    camera.position.set(
-      orbit.target.x + Math.cos(angle) * orbit.radius,
-      orbit.elevationY,
-      orbit.target.z + Math.sin(angle) * orbit.radius
-    );
-    camera.lookAt(orbit.target);
+  // Fixed 3/4 isometric camera facing the rear door (no rotation).
+  camera.position.set(
+    orbit.target.x + Math.cos(orbit.startAngle) * orbit.radius,
+    orbit.elevationY,
+    orbit.target.z + Math.sin(orbit.startAngle) * orbit.radius
+  );
+  camera.lookAt(orbit.target);
 
+  const renderFrameAt = (progressRatio: number) => {
     const loadRatio = Math.min(1, progressRatio / loadPhaseEnd);
     const loadProgress = loadRatio * totalUnits;
     const isComplete = progressRatio >= loadPhaseEnd;
